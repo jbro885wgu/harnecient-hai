@@ -10,6 +10,7 @@
 #include <string.h>
 #include <ctype.h>
 #include <time.h>
+#include <dirent.h>   /* /act: the allow-list is a folder of data files; reading it is the ONLY thing this file does with the outside (no process is ever started) */
 #include "hai_chat_core.h"
 
 #define MAXC 64
@@ -117,6 +118,32 @@ static int load_next(const char *dir, next_t *ns, int max) {
     return n;
 }
 
+/* The /act allow-list (D221 plan, hai book 22 section 5): DATA only. Every `<datadir>/actions/<name>.pdl` row `ACTION|id|words|command template|slots|writes|needs` names an action hai may PROPOSE.
+ * act_lookup finds one id (copying its command template into cmd) and, when `list` is given, collects up to `listcap` ids for a refusal message. Returns 1 when the id exists. Reads files only: this
+ * program never starts a process and never will for /act (a case greps this file for process-spawning calls). The command column must not contain a bar (write / instead). */
+static int act_lookup(const char *datadir, const char *id, char *cmd, size_t cap, char *list, size_t listcap) {
+    char dir[1100], path[1400], line[LINE]; int found = 0; size_t off = 0;
+    if (cmd && cap) cmd[0] = 0;
+    if (list && listcap) list[0] = 0;
+    snprintf(dir, sizeof dir, "%s/actions", datadir);
+    DIR *d = opendir(dir); if (!d) return 0;
+    struct dirent *e;
+    while ((e = readdir(d)) != NULL) {
+        size_t n = strlen(e->d_name); if (n < 5 || strcmp(e->d_name + n - 4, ".pdl") != 0) continue;
+        snprintf(path, sizeof path, "%s/%s", dir, e->d_name);
+        FILE *f = fopen(path, "r"); if (!f) continue;
+        while (fgets(line, sizeof line, f)) {
+            if (strncmp(line, "ACTION|", 7) != 0) continue;
+            char *fld[8]; int nf = split_keep(line, fld, 8); if (nf < 4) continue;
+            if (list && off + 100 < listcap) off += (size_t)snprintf(list + off, listcap - off, "%s%s", off ? ", " : "", fld[1]);
+            if (id && strcmp(fld[1], id) == 0 && !found) { if (cmd && cap) snprintf(cmd, cap, "%s", fld[3]); found = 1; }
+        }
+        fclose(f);
+    }
+    closedir(d);
+    return found;
+}
+
 /* Everything the ledger says, replayed in one pass. */
 typedef struct {
     char state[32], name[64];
@@ -130,6 +157,7 @@ typedef struct {
     char marked[TMAX][64]; int nmarked;                  /* words marked "high" attention */
     struct { char word[64], concept[64]; } alias[TMAX]; int nalias;   /* ALIAS rows: a new word that triggers a built-in concept */
     struct { char word[64], text[200]; } say[TMAX]; int nsay;         /* SAY rows: the person's own answer for a word */
+    struct { char word[64], id[96]; } act[TMAX]; int nact;            /* ACT rows: a word the person bound to an allow-listed action id (hai only PROPOSES its command) */
 } ledger_t;
 
 static count_t *count_for(count_t *arr, int *n, int max, const char *id) {
@@ -174,6 +202,7 @@ static void l_forget(ledger_t *L, const char *word) {
     for (int i = 0; i < L->ntaught; i++) if (strcmp(L->taught[i].word, word) == 0) { L->taught[i] = L->taught[--L->ntaught]; break; }
     for (int i = 0; i < L->nalias; i++) if (strcmp(L->alias[i].word, word) == 0) { L->alias[i] = L->alias[--L->nalias]; break; }
     for (int i = 0; i < L->nsay; i++) if (strcmp(L->say[i].word, word) == 0) { L->say[i] = L->say[--L->nsay]; break; }
+    for (int i = 0; i < L->nact; i++) if (strcmp(L->act[i].word, word) == 0) { L->act[i] = L->act[--L->nact]; break; }
     for (int i = 0; i < L->nmarked; i++) if (strcmp(L->marked[i], word) == 0) { snprintf(L->marked[i], 64, "%s", L->marked[--L->nmarked]); break; }
 }
 
@@ -208,6 +237,13 @@ static void replay_line(ledger_t *L, char *line, long today) {
                 if (k >= 0) { snprintf(L->say[k].word, 64, "%s", fld[2]); snprintf(L->say[k].text, 200, "%s", fld[3]); }
                 int known = 0; for (int i = 0; i < L->ntaught; i++) if (strcmp(L->taught[i].word, fld[2]) == 0) known = 1;
                 if (!known) l_define(L, fld[2], "");                   /* a word with only an answer is still a word hai recognises */
+            }
+        } else if (strncmp(line, "ACT|", 4) == 0) {
+            char *fld[6]; int nf = split_keep(line, fld, 6);           /* ACT|unix|word|action id|origin */
+            if (nf >= 4) {
+                int k = -1; for (int i = 0; i < L->nact; i++) if (strcmp(L->act[i].word, fld[2]) == 0) k = i;
+                if (k < 0 && L->nact < TMAX) k = L->nact++;
+                if (k >= 0) { snprintf(L->act[k].word, 64, "%s", fld[2]); snprintf(L->act[k].id, 96, "%s", fld[3]); }
             }
         } else if (strncmp(line, "FORGET|", 7) == 0) {
             char *fld[4]; int nf = split_keep(line, fld, 4);           /* FORGET|unix|word */
@@ -406,9 +442,30 @@ int hai_chat_turn(const char *datadir, const char *ledger, const char *input, ch
         }
     }
 
+    /* /act (propose-only): a word the person bound to an allow-listed action id gets the command PROPOSED, slots filled where they parse (the first number fills <n>), the rest named.
+     * Nothing is executed, ever: the reply is text. Not while a name or a meaning is being asked for. */
+    char act_text[512] = "";
+    if (strcmp(L.state, "await_name") != 0 && strcmp(L.state, "done") != 0 && strcmp(L.state, "await_meaning") != 0) {
+        for (int t = 0; t < nt && !act_text[0]; t++) for (int k = 0; k < L.nact && !act_text[0]; k++) {
+            if (strcmp(toks[t], L.act[k].word) != 0) continue;
+            char cmd[400]; if (!act_lookup(datadir, L.act[k].id, cmd, sizeof cmd, NULL, 0)) continue;   /* a bound id that left the allow-list proposes nothing */
+            char num[24] = ""; for (int u = 0; u < nt && !num[0]; u++) { int dig = toks[u][0] != 0; for (const char *c = toks[u]; *c; c++) if (!isdigit((unsigned char)*c)) dig = 0; if (dig && strlen(toks[u]) < sizeof num) snprintf(num, sizeof num, "%s", toks[u]); }
+            char *ph = strstr(cmd, "<n>");
+            if (ph && num[0]) { char tmp[400]; snprintf(tmp, sizeof tmp, "%.*s%s%s", (int)(ph - cmd), cmd, num, ph + 3); snprintf(cmd, sizeof cmd, "%s", tmp); }
+            char need[160] = ""; size_t no = 0;
+            for (const char *p = cmd; (p = strchr(p, '<')) != NULL; ) { const char *q = strchr(p, '>'); if (!q) break; if (no + (size_t)(q - p) + 3 < sizeof need) no += (size_t)snprintf(need + no, sizeof need - no, "%s%.*s", no ? ", " : "", (int)(q - p - 1), p + 1); p = q + 1; }
+            snprintf(act_text, sizeof act_text, "For \"%s\" I would propose: %s%s%s%s. I only propose it; I never run anything from this chat.", toks[t], cmd, need[0] ? " (still to fill in: " : "", need, need[0] ? ")" : "");
+            snprintf(ov_concept, sizeof ov_concept, "act:%s", L.act[k].word); concept = ov_concept;
+            snprintf(reply_id, sizeof reply_id, "r_act"); snprintf(to, sizeof to, "%s", L.state);
+            snprintf(action, sizeof action, "none"); typed[0] = 0; conf = 100;
+            snprintf(why, sizeof why, "you bound \"%s\" to the action %s, so I propose its command as text (certain: you told me; nothing is executed)", L.act[k].word, L.act[k].id);
+        }
+    }
+
     char text[512] = "";
     for (int i = 0; i < nr; i++) if (strcmp(rs[i].id, reply_id) == 0) { snprintf(text, sizeof text, "%s", rs[i].text); break; }
     if (!text[0]) snprintf(text, sizeof text, "I don't know that yet.");
+    if (act_text[0]) snprintf(text, sizeof text, "%s", act_text);
 
     if (tword[0]) { fill(text, sizeof text, "word", tword); fill(text, sizeof text, "meaning", tmean); fill(text, sizeof text, "say", tmean); }
     char *nm = strstr(text, "{name}");
@@ -641,6 +698,16 @@ int hai_chat_cmd(const char *datadir, const char *ledger, const char *verb, cons
         f = fopen(ledger, "a"); if (!f) { snprintf(out, out_len, "cannot write chat ledger"); return 3; }
         fprintf(f, "FORGET|%ld|%s\n", now, w);
         snprintf(msg, sizeof msg, "OK. I forgot everything you taught me about \"%s\".", w);
+    } else if (strcmp(verb, "act") == 0) {
+        /* /act word = action id: bind a word to an id of the allow-list (actions/<name>.pdl). An id that is not listed is refused and NOTHING is written. hai then PROPOSES the command; it never runs it. */
+        char aid[96]; size_t k = 0; int okc = arg2 && arg2[0];
+        for (const char *p = arg2; okc && *p; p++) { if (!(isalnum((unsigned char)*p) || *p == '.' || *p == '_' || *p == '-') || k + 1 >= sizeof aid) okc = 0; else aid[k++] = *p; }
+        aid[k] = 0; if (!okc || !k) { snprintf(out, out_len, "usage: /act <word> = <action id>"); return 4; }
+        char list[400];
+        if (!act_lookup(datadir, aid, NULL, 0, list, sizeof list)) { snprintf(out, out_len, "I only know these actions: %s", list[0] ? list : "(none yet)"); return 4; }
+        f = fopen(ledger, "a"); if (!f) { snprintf(out, out_len, "cannot write chat ledger"); return 3; }
+        fprintf(f, "ACT|%ld|%s|%s|you\n", now, w, aid);
+        snprintf(msg, sizeof msg, "OK. When you say \"%s\" I will propose the command for %s (I never run it myself).", w, aid);
     } else { snprintf(out, out_len, "unknown lever %s", verb); return 4; }
     said_row(f, now, turns, msg); fclose(f);
     snprintf(out, out_len, "%s", msg);

@@ -1,0 +1,62 @@
+# hai_act (2026-12-06, D221 plan): /act word = action id. A word is bound to an id of the ALLOW-LIST (chat/data/actions/*.pdl, DATA); a later line with the word gets the command PROPOSED as text. hai never runs anything.
+# Built from source in a scratch dir; the allow-list here is a 2-row fixture written by the case (the shipped allow-list is generated from the work router entries by a separate op).
+# Hand-computed: the template `... hurt <data_dir> <ledger> <actor> <n> <why>` with the line "please hurt 5 for me" has ONE number (5) which fills <n>; the placeholders left are data_dir, ledger, actor, why (4 names, in that order).
+# Sabotage: (1) the allow-list check removed (an unlisted id would be bound), (2) a process-spawning call added to the source (the grep case must see it).
+# DEBT (same as hai_teach): the case names the hai repo by absolute path (the case op expands only $T and $HOUSE). NOT covered: the JS web engine (docs/engine.js) has no /act, C only.
+RESULTS | ../results/hai_act.txt
+ENV | LC_ALL | C
+
+CASE | setup
+SCRATCH |
+RUN | cp | -r | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/data
+WRITE | data/actions/test.pdl | # fixture allow-list\nACTION\pwork.vox_health\phurt,damage\p@.apps/vox/ops/+x/vox_op.+x hurt <data_dir> <ledger> <actor> <n> <why>\pactor,n,why\pyes\pvox ledger\nACTION\pwork.lever_gym\plever\p@.apps/simple-machines/ops/+x/lever_op.+x <rules> solve <d_effort_mm> <d_load_mm> <effort_force_mN> [load_force_mN/-]\pd_effort_mm\pno\prules.pdl\n
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/hai_chat | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat.c | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat_core.c
+EXPECT_EXIT | 0 | fixture-builds-from-source
+
+CASE | bind-and-refuse
+RUN | $T/hai_chat | cmd | $T/data | $T/l | act | hurt | work.nonexistent
+EXPECT_EXIT | 4 | an-unlisted-action-id-is-refused-exit-4
+RUN | $T/hai_chat | cmd | $T/data | $T/l | act | hurt | work.nonexistent
+EXPECT_OUT | I only know these actions: work.vox_health, work.lever_gym | the-refusal-names-the-allow-list-in-file-order
+EXPECT_NOFILE | l | a-refused-act-writes-NOTHING-not-even-a-ledger
+RUN | $T/hai_chat | cmd | $T/data | $T/l | act | hurt | bad id!
+EXPECT_EXIT | 4 | a-malformed-id-is-refused-usage
+RUN | $T/hai_chat | cmd | $T/data | $T/l | act | hurt | work.vox_health
+EXPECT_EXIT | 0 | a-listed-action-id-binds
+EXPECT_OUT | I will propose the command for work.vox_health (I never run it myself). | the-confirmation-says-propose-and-never-run
+RUN | grep | -c | ^ACT | $T/l
+EXPECT_OUT_IS | 1 | exactly-one-ACT-row-is-written
+EXPECT_HAS | l | ACT\p | the-ACT-row-is-in-the-persons-own-ledger
+
+CASE | propose-and-control
+RUN | $T/hai_chat | turn | $T/data | $T/l | please hurt 5 for me
+EXPECT_OUT | For "hurt" I would propose: @.apps/vox/ops/+x/vox_op.+x hurt <data_dir> <ledger> <actor> 5 <why> | HAND-the-number-5-fills-n-and-the-other-slots-stay-named
+EXPECT_OUT | (still to fill in: data_dir, ledger, actor, why) | HAND-four-slots-are-still-open-in-order
+EXPECT_OUT | I only propose it; I never run anything from this chat. | the-proposal-says-it-is-only-text
+RUN | $T/hai_chat | turn | $T/data | $T/l | hello there
+EXPECT_OUT_LACKS | I would propose | CONTROL-a-line-without-the-bound-word-proposes-nothing
+RUN | $T/hai_chat | cmd | $T/data | $T/l | forget | hurt
+RUN | $T/hai_chat | turn | $T/data | $T/l | please hurt 5 for me
+EXPECT_OUT_LACKS | I would propose | forgetting-the-word-removes-the-binding
+RUN | $T/hai_chat | cmd | $T/data | $T/l | act | hurt | work.vox_health
+WRITE | data/actions/test.pdl | # fixture allow-list WITHOUT the vox action\nACTION\pwork.lever_gym\plever\p@.apps/simple-machines/ops/+x/lever_op.+x <rules> solve <d_effort_mm> <d_load_mm> <effort_force_mN> [load_force_mN/-]\pd_effort_mm\pno\prules.pdl\n
+RUN | $T/hai_chat | turn | $T/data | $T/l | please hurt 5 for me
+EXPECT_OUT_LACKS | I would propose | a-bound-id-that-left-the-allow-list-proposes-nothing
+
+CASE | never-executes
+RUN | grep | -c | -E | (system\ppopen\pfork\pexecv\pexecl\pexecvp\pexeclp)[(] | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat_core.c
+EXPECT_OUT_IS | 0 | the-chat-core-source-contains-no-process-spawning-call
+RUN | cp | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat_core.c | $T/spawn.c
+APPEND | spawn.c | static int zz_spawn(void) { return system("true"); }\n
+RUN | grep | -c | -E | (system\ppopen\pfork\pexecv\pexecl\pexecvp\pexeclp)[(] | $T/spawn.c
+EXPECT_OUT_IS | 1 | SABOTAGE-adding-a-system-call-is-seen-by-the-same-grep
+
+CASE | sabotage-allow-list-check
+RUN | cp | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat_core.c | $T/m1.c
+RUN | sed | -i | s/if (!act_lookup(datadir, aid, NULL, 0, list, sizeof list))/if (0)/ | $T/m1.c
+RUN | cmp | -s | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat_core.c | $T/m1.c
+EXPECT_EXIT | 1 | vacuity-guard-the-mutant-really-differs
+RUN | gcc | -std=gnu11 | -O2 | -w | -I | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops | -o | $T/m1 | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat.c | $T/m1.c
+EXPECT_EXIT | 0 | mutant-builds
+RUN | $T/m1 | cmd | $T/data | $T/l2 | act | hurt | work.nonexistent
+EXPECT_OUT_LACKS | I only know these actions | SABOTAGE-without-the-check-an-unlisted-id-is-bound-the-refusal-is-gone

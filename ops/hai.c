@@ -42,7 +42,7 @@ int main(int argc, char **argv) {
         if (strcmp(t, "/bank") == 0) { hai_chat_bank(datadir, ledger, out, sizeof out); fputs(out, stdout); fflush(stdout); continue; }
         if (strcmp(t, "/why") == 0) { last_why(ledger, why, sizeof why); printf("%s\n", why[0] ? why : "no reply yet"); fflush(stdout); continue; }
         {   /* the teaching levers */
-            static const char *cmds[][2] = { {"/teach ", "define"}, {"/alias ", "alias"}, {"/say ", "say"}, {"/forget ", "forget"}, {"/pack ", "pack"} };
+            static const char *cmds[][2] = { {"/teach ", "define"}, {"/alias ", "alias"}, {"/say ", "say"}, {"/forget ", "forget"}, {"/pack ", "pack"}, {"/act ", "act"} };
             int handled = 0;
             for (unsigned i = 0; i < sizeof cmds / sizeof cmds[0]; i++) {
                 size_t n0 = strlen(cmds[i][0]);

@@ -58,7 +58,7 @@ int main(int argc, char **argv) {
         return rc;
     }
     {   /* the teaching levers: /teach w = meaning, /alias w = concept, /say w = text, /forget w, /pack name */
-        static const char *cmds[][2] = { {"/teach ", "define"}, {"/alias ", "alias"}, {"/say ", "say"}, {"/forget ", "forget"}, {"/pack ", "pack"} };
+        static const char *cmds[][2] = { {"/teach ", "define"}, {"/alias ", "alias"}, {"/say ", "say"}, {"/forget ", "forget"}, {"/pack ", "pack"}, {"/act ", "act"} };
         for (unsigned i = 0; i < sizeof cmds / sizeof cmds[0]; i++) {
             size_t n0 = strlen(cmds[i][0]);
             if (strncmp(t, cmds[i][0], n0) != 0) continue;
