@@ -1,0 +1,5 @@
+BEHAVIOR | work.aaa
+KEYWORDS | one, two
+SENTENCE | x
+SEQUENCE | 1 | exec tool.+x run <p1> [p2|-] <p1> <p3>
+SEQUENCE | 2 | exec other

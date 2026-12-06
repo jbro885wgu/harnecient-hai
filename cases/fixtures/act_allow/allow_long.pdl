@@ -1,0 +1,1 @@
+ALLOW | work.long | writes=no | needs=none

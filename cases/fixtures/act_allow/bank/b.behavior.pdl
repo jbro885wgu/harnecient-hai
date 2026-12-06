@@ -1,0 +1,4 @@
+BEHAVIOR | work.bbb
+KEYWORDS | solo
+SENTENCE | y
+SEQUENCE | 1 | exec plain.+x go

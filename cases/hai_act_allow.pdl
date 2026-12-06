@@ -1,0 +1,83 @@
+# hai_act_allow (2026-12-06, D221): the /act allow-list is DATA generated from the house work-router entries (act_gen_op), so a command has ONE authority. Only the ids in chat/data/act_allow.pdl can ever be proposed.
+# Run: harness_case_op.+x cases/hai_act_allow.pdl <this hai copy as HOUSE>. DEBT: the real bank-work dir is named by absolute path (read only).
+# Hand-computed fixture (cases/fixtures/act_allow/expected.pdl): entry aaa has command `tool.+x run <p1> [p2|-] <p1> <p3>`: the bar becomes /, slots = p1,p2,p3 (no duplicate p1, the optional p2 kept); entry bbb has no placeholder (empty slots); rows sorted by id; entry ccc exists in the bank but is NOT allow-listed so it never appears.
+# End to end: the vox command with <n> replaced by 5 is `@.apps/vox/ops/+x/vox_op.+x hurt <data_dir> <ledger> <actor> 5 <why>`, open slots data_dir, ledger, actor, why.
+RESULTS | ../results/hai_act_allow.txt
+ENV | LC_ALL | C
+
+CASE | generate-fixture
+SCRATCH |
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/ago | $HOUSE/ops/act_gen_op.c
+EXPECT_EXIT | 0 | generator-builds-from-source
+RUN | $T/ago | $HOUSE/cases/fixtures/act_allow/bank | $HOUSE/cases/fixtures/act_allow/allow2.pdl | --out | $T/out.pdl
+EXPECT_EXIT | 0 | two-entries-generate
+RUN | cmp | $T/out.pdl | $HOUSE/cases/fixtures/act_allow/expected.pdl
+EXPECT_EXIT | 0 | output-equals-the-hand-written-bytes-bar-to-slash-slots-in-order-sorted
+RUN | grep | -c | work.ccc | $T/out.pdl
+EXPECT_OUT_IS | 0 | an-entry-not-in-the-allow-file-never-appears-though-its-file-exists
+RUN | grep | -c | work.ccc | $HOUSE/cases/fixtures/act_allow/bank/c.behavior.pdl
+EXPECT_OUT_IS | 1 | CONTROL-that-entry-file-really-is-in-the-bank
+RUN | $T/ago | $HOUSE/cases/fixtures/act_allow/bank | $HOUSE/cases/fixtures/act_allow/allow_bad.pdl | --out | $T/bad.pdl
+EXPECT_EXIT | 4 | an-unknown-id-exits-4
+EXPECT_OUT | unknown id: work.zzz | the-missing-id-is-named
+EXPECT_NOFILE | bad.pdl | an-unknown-id-writes-nothing
+RUN | awk | length($0) > 2050 {n++} END {print n+0} | $HOUSE/cases/fixtures/act_allow/long_bank/long.behavior.pdl
+EXPECT_OUT_IS | 1 | CONTROL-the-over-long-fixture-really-has-a-line-over-2050-characters
+RUN | $T/ago | $HOUSE/cases/fixtures/act_allow/long_bank | $HOUSE/cases/fixtures/act_allow/allow_long.pdl | --out | $T/long.pdl
+EXPECT_EXIT | 5 | an-over-long-command-is-REFUSED-exit-5-never-cut
+EXPECT_NOFILE | long.pdl | an-over-long-command-writes-nothing
+RUN | $T/ago | $HOUSE/cases/fixtures/act_allow/bank | --out | $T/x.pdl
+EXPECT_EXIT | 2 | usage-needs-the-allow-file
+RUN | $T/ago | $HOUSE/cases/fixtures/act_allow/bank | $T/nosuch.pdl | --out | $T/x.pdl
+EXPECT_EXIT | 3 | unreadable-allow-file-exits-3
+
+CASE | drift-guard
+SCRATCH |
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/ago | $HOUSE/ops/act_gen_op.c
+EXPECT_EXIT | 0 | generator-builds-from-source
+RUN | $T/ago | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/&.widgits/_shared-lib/harness/bank-work | $HOUSE/chat/data/act_allow.pdl | --out | $T/regen.pdl
+EXPECT_EXIT | 0 | real-bank-and-allow-file-generate
+RUN | cmp | $T/regen.pdl | $HOUSE/chat/data/actions/house.pdl
+EXPECT_EXIT | 0 | committed-house-pdl-is-byte-identical-to-a-fresh-generation
+RUN | grep | -c | ^ACTION | $T/regen.pdl
+EXPECT_OUT_IS | 3 | exactly-the-three-allow-listed-entries
+RUN | grep | -c | ^ALLOW | $HOUSE/chat/data/act_allow.pdl
+EXPECT_OUT_IS | 3 | the-allow-file-has-three-rows
+# SABOTAGE: a copy of the real bank where the vox entry's command changed: the regenerated file differs (the drift guard would go red)
+RUN | cp | -r | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/&.widgits/_shared-lib/harness/bank-work | $T/bank
+RUN | sed | -i | s/ hurt <data_dir>/ harm <data_dir>/ | $T/bank/vox_health.behavior.pdl
+RUN | $T/ago | $T/bank | $HOUSE/chat/data/act_allow.pdl | --out | $T/mut.pdl
+EXPECT_EXIT | 0 | mutated-bank-generates
+RUN | cmp | -s | $T/mut.pdl | $HOUSE/chat/data/actions/house.pdl
+EXPECT_EXIT | 1 | SABOTAGE-a-changed-router-command-makes-the-committed-file-differ
+# SABOTAGE: a bank copy without the entry file: drift guard refuses
+RUN | rm | $T/bank/lever_gym.behavior.pdl
+RUN | $T/ago | $T/bank | $HOUSE/chat/data/act_allow.pdl | --out | $T/gone.pdl
+EXPECT_EXIT | 4 | SABOTAGE-a-deleted-entry-exits-4
+EXPECT_NOFILE | gone.pdl | deleted-entry-writes-nothing
+
+CASE | end-to-end
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/hai_chat | $HOUSE/ops/hai_chat.c | $HOUSE/ops/hai_chat_core.c
+EXPECT_EXIT | 0 | hai-builds-from-source
+RUN | cp | -r | $HOUSE/chat/data | $T/data
+RUN | $T/hai_chat | cmd | $T/data | $T/l | act | hurt | work.vox_health
+EXPECT_EXIT | 0 | a-real-allow-listed-id-binds
+RUN | grep | -c | ^ACT | $T/l
+EXPECT_OUT_IS | 1 | exactly-one-ACT-row
+RUN | $T/hai_chat | turn | $T/data | $T/l | please hurt 5 for me
+EXPECT_OUT | For "hurt" I would propose: @.apps/vox/ops/+x/vox_op.+x hurt <data_dir> <ledger> <actor> 5 <why> | HAND-the-router-command-with-n-replaced-by-5
+EXPECT_OUT | (still to fill in: data_dir, ledger, actor, why) | HAND-open-slots-in-order
+RUN | $T/hai_chat | cmd | $T/data | $T/l2 | act | hurt | work.hai_chat
+EXPECT_EXIT | 4 | a-real-router-entry-that-is-not-allow-listed-is-refused
+EXPECT_NOFILE | l2 | the-refused-act-writes-no-ledger
+RUN | $T/hai_chat | cmd | $T/data | $T/l3 | act | hurt | work.hai_chat
+EXPECT_OUT | work.concept_report, work.lever_gym, work.vox_health | the-refusal-lists-only-the-three-house-actions-in-id-order
+# SABOTAGE: drop the vox ALLOW row, regenerate into a data copy, hai refuses the id
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/ago | $HOUSE/ops/act_gen_op.c
+WRITE | allow_less.pdl | ALLOW\pwork.lever_gym\pwrites=no\pneeds=r\nALLOW\pwork.concept_report\pwrites=yes\pneeds=n\n
+RUN | $T/ago | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/&.widgits/_shared-lib/harness/bank-work | $T/allow_less.pdl | --out | $T/data/actions/house.pdl
+EXPECT_EXIT | 0 | regenerated-without-the-vox-row
+RUN | $T/hai_chat | cmd | $T/data | $T/l4 | act | hurt | work.vox_health
+EXPECT_EXIT | 4 | SABOTAGE-a-removed-ALLOW-row-and-hai-refuses-the-id
+EXPECT_NOFILE | l4 | sabotage-refusal-writes-no-ledger

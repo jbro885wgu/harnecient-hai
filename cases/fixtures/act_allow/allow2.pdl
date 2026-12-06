@@ -1,0 +1,2 @@
+ALLOW | work.bbb | writes=no | needs=nothing
+ALLOW | work.aaa | writes=yes | needs=stuff

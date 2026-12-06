@@ -1,0 +1,4 @@
+# The ONLY router entries hai may PROPOSE (/act). Anything not listed here can never be proposed. Generated into actions/house.pdl by ops/act_gen_op.
+ALLOW | work.vox_health | writes=yes | needs=a vox data dir and ledger, health on (RULE hp_max)
+ALLOW | work.lever_gym | writes=no | needs=@.apps/simple-machines/rules.pdl
+ALLOW | work.concept_report | writes=yes | needs=a spokes dir, a masters dir and an output dir

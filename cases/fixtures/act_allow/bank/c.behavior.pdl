@@ -1,0 +1,3 @@
+BEHAVIOR | work.ccc
+KEYWORDS | hidden
+SEQUENCE | 1 | exec secret.+x

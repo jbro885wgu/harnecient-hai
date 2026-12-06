@@ -9,6 +9,7 @@ ENV | LC_ALL | C
 CASE | setup
 SCRATCH |
 RUN | cp | -r | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/data
+RUN | rm | -f | $T/data/actions/house.pdl
 WRITE | data/actions/test.pdl | # fixture allow-list\nACTION\pwork.vox_health\phurt,damage\p@.apps/vox/ops/+x/vox_op.+x hurt <data_dir> <ledger> <actor> <n> <why>\pactor,n,why\pyes\pvox ledger\nACTION\pwork.lever_gym\plever\p@.apps/simple-machines/ops/+x/lever_op.+x <rules> solve <d_effort_mm> <d_load_mm> <effort_force_mN> [load_force_mN/-]\pd_effort_mm\pno\prules.pdl\n
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/hai_chat | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat.c | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat_core.c
 EXPECT_EXIT | 0 | fixture-builds-from-source
