@@ -53,7 +53,7 @@
 .hai-on, .hai-off { width: 96px; }
 
 .hai-left-on  { width: 200px; }
-.hai-left-off { width: 40px; }
+.hai-left-off { width: 0px; border-width: 0px; }
 
 /* chrome copied from rpg-space (tab bar, grey titled panels with a _ button, rp-menu-row, pchq footer) */
 .tab-bar { background-color: #1a1a1a; border: 1px solid #444444; border-color: #444444; }
@@ -81,3 +81,5 @@
 .viz-back { color: #cfe8ff; font-weight: bold; }
 .viz-click { color: #3987e5; }
 
+
+/* the Agents column is a real right panel again (2026-12-06): open = 190px, closed = a narrow strip with a [+] */

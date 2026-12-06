@@ -167,7 +167,8 @@ static void publish(const char *pkg) {
     {   /* layout flags (preferences), and the Bank view: everything the active agent knows, from the core's own replay */
         char act0[64]; hai_agent_active(pkg, act0, sizeof act0);
         fprintf(o, "left_open=%d\nright_open=%d\nbank_on=%d\nviz_on=%d\nchat_on=%d\nwhy_on=%d\n", pl, pr, pbank == 1, pbank == 2 || pbank == 3, pbank == 0, show_why);
-        fprintf(o, "left_closed=%d\nleft_cls=%s\n", !pl, (pl || pr) ? "hai-left-on" : "hai-left-off");   /* the sidebar element must always exist (the layout trigger), so closing it only narrows it */
+        fprintf(o, "left_closed=%d\nleft_cls=%s\n", !pl, pl ? "hai-left-on" : "hai-left-off");
+        fprintf(o, "right_closed=%d\nright_cls=%s\n", !pr, pr ? "hai-right-on" : "hai-right-off");   /* the Agents column is its own right panel now (2026-12-06): closing it narrows it to a strip, like the left one */   /* the sidebar element must always exist (the layout trigger), so closing it only narrows it */
         fprintf(o, "pad_cls=%s\n", pl && pr ? "pad-lr" : pl ? "pad-l" : pr ? "pad-r" : "pad-none");
         fprintf(o, "tg_left_cls=%s\ntg_right_cls=%s\ntg_bank_cls=%s\ntg_viz_cls=%s\ntg_why_cls=%s\n", pl ? "hai-on" : "hai-off", pr ? "hai-on" : "hai-off", pbank == 1 ? "hai-on" : "hai-off", pbank == 2 || pbank == 3 ? "hai-on" : "hai-off", show_why ? "hai-on" : "hai-off");
         char dd[1200], lg[1300]; hai_data_of(pkg, act0, dd, sizeof dd); hai_active_ledger(pkg, lg, sizeof lg);
