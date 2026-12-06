@@ -1,0 +1,57 @@
+# hai_pack_physics: the physics pack is GENERATED from the concept banks (pack_gen_op) so it cannot drift; a drift guard, the real loader and recognition.
+# Run: harness_case_op.+x hai_pack_physics.pdl <this hai copy as HOUSE>. DEBT: bank paths are absolute (read only).
+RESULTS | ../results/hai_pack_physics.txt
+ENV | LC_ALL | C
+
+CASE    | gen
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/pgo | $HOUSE/ops/pack_gen_op.c
+EXPECT_EXIT | 0 | generator-builds-from-source
+COPY | cases/fixtures/pack_physics/src3.pdl | src3.pdl
+COPY | cases/fixtures/pack_physics/c1.pdl | c1.pdl
+COPY | cases/fixtures/pack_physics/c2.pdl | c2.pdl
+COPY | cases/fixtures/pack_physics/expected3.pdl | expected3.pdl
+COPY | cases/fixtures/pack_physics/badword.pdl | badword.pdl
+COPY | cases/fixtures/pack_physics/unknown.pdl | unknown.pdl
+RUN | $T/pgo | src3.pdl | c1.pdl | c2.pdl | --out | out3.pdl
+EXPECT_EXIT | 0 | three-rows-generate
+RUN | cmp | out3.pdl | expected3.pdl
+EXPECT_EXIT | 0 | output-equals-the-hand-written-expected-bytes-sorted-lowercased-bar-removed
+RUN | $T/pgo | unknown.pdl | c1.pdl | c2.pdl | --out | u.pdl
+EXPECT_EXIT | 4 | unknown-concept-id-exits-4
+EXPECT_OUT  | unknown concept id: no such | the-missing-id-is-named
+EXPECT_NOFILE | u.pdl | unknown-id-writes-nothing
+RUN | $T/pgo | badword.pdl | c1.pdl | c2.pdl | --out | b.pdl
+EXPECT_EXIT | 5 | a-word-hai-would-reject-exits-5
+EXPECT_NOFILE | b.pdl | bad-word-writes-nothing
+RUN | $T/pgo | src3.pdl | --out | x.pdl
+EXPECT_EXIT | 2 | usage-needs-a-concepts-file
+RUN | $T/pgo | nosuch.pdl | c1.pdl | --out | x.pdl
+EXPECT_EXIT | 3 | unreadable-src-exits-3
+# drift guard: the committed pack equals a fresh generation from the real src and the two real banks
+RUN | $T/pgo | $HOUSE/chat/data/packs/physics_pack_src.pdl | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/rmmc/concepts.pdl | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/simple-machines/concepts.pdl | --out | regen.pdl
+EXPECT_EXIT | 0 | real-src-and-banks-generate
+RUN | cmp | regen.pdl | $HOUSE/chat/data/packs/physics.pdl
+EXPECT_EXIT | 0 | committed-physics-pack-is-byte-identical-to-a-fresh-generation
+RUN | grep | -c | ^DEFINE | $HOUSE/chat/data/packs/physics.pdl
+EXPECT_OUT  | 22 | the-pack-has-22-define-rows
+# SABOTAGE: rename one concept id in a copy of the src (drift): the generator must refuse
+WRITE | sab.pdl | PACKWORD | repair | tissue renewal | x.
+RUN | $T/pgo | sab.pdl | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/rmmc/concepts.pdl | /home/no/Desktop/github/work/NNEST-12.00/x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/simple-machines/concepts.pdl | --out | sab_out.pdl
+EXPECT_EXIT | 4 | a-renamed-concept-id-turns-the-generator-red
+EXPECT_NOFILE | sab_out.pdl | sabotage-writes-nothing
+
+CASE    | load
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/hai_chat | $HOUSE/ops/hai_chat.c | $HOUSE/ops/hai_chat_core.c
+EXPECT_EXIT | 0 | builds-from-source
+RUN | $T/hai_chat | cmd | $HOUSE/chat/data | $T/l | pack | physics
+EXPECT_OUT  | Loaded the physics pack: 22 things taught. | the-pack-loads-22-things
+RUN | grep | -c | ^DEFINE.*pack:physics | $T/l
+EXPECT_OUT  | 22 | ledger-has-22-define-rows-with-origin-pack-physics
+RUN | $T/hai_chat | turn | $HOUSE/chat/data | $T/l | what is a lever
+EXPECT_OUT  | You taught me about "lever": A lever is a stiff arm | a-taught-word-is-recognised-with-the-packs-sentence
+RUN | $T/hai_chat | turn | $HOUSE/chat/data | $T/l | tell me about the fulcrum
+EXPECT_OUT  | You taught me about "fulcrum" | a-second-pack-word-is-recognised
+RUN | $T/hai_chat | turn | $HOUSE/chat/data | $T/fresh | do u like the lever
+EXPECT_OUT  | I do not know "lever" yet | negative-a-fresh-ledger-without-the-pack-does-not-know-it

@@ -1,0 +1,22 @@
+PACKWORD | metabolism | metabolism | Food is turned into energy inside the body, and that energy gets used up a little at a time just by staying alive.
+PACKWORD | deficit | energy deficit | Energy deficit is how much energy is missing from a full tank: it grows a little each turn and shrinks when food is eaten.
+PACKWORD | digestion | digestion | Real digestion takes hours, but in the game eating fills the energy tank at once.
+PACKWORD | starvation | starvation | When the energy tank is empty, the body breaks down its own tissue and gets hurt a little every turn.
+PACKWORD | floor | starvation floor | Real starvation never stops hurting the body, but in the game the damage stops while a little health is left.
+PACKWORD | injury | injury | Injury is damage to body tissue; health is how much capacity remains, not a stored number.
+PACKWORD | repair | tissue repair | A well-fed body heals itself: the damage count drops a little every so often while there is enough food.
+PACKWORD | death | death | Death happens when the body's health capacity reaches zero and its vital functions stop.
+PACKWORD | respawn | respawn | Real death is final, but in the game the actor stands again at its spawn point with full health.
+PACKWORD | belongings | dropped belongings | In real life what a body carried stays where it fell when it dies; the game does not do this yet, it is planned.
+PACKWORD | sleep | sleep | Sleep passes the time until waking and sets where you wake up; real sleep also helps the body heal and use energy.
+PACKWORD | body | body | A body is a person or creature in the world: it has a place, belongings, hunger, and injuries.
+PACKWORD | machine | simple machine | A simple machine lets you trade a small force over a long distance for a big force over a short distance.
+PACKWORD | torque | torque | A push at the end of a long arm turns things harder than the same push near the pivot: turning strength is force times distance from the pivot.
+PACKWORD | advantage | mechanical advantage | Mechanical advantage is how many times stronger the output force is than your input force: a longer arm gives more advantage.
+PACKWORD | conservation | conservation of energy | A machine cannot create energy: the work it puts out can never exceed the work you put in, and some is lost as heat.
+PACKWORD | lever | lever | A lever is a stiff arm turning on a pivot; in the game it never bends, but real levers flex a little.
+PACKWORD | fulcrum | fulcrum | The fulcrum is the fixed point that a lever turns on, like the middle point of a seesaw.
+PACKWORD | friction | friction loss | Rubbing at the pivot turns part of the work into heat, so less energy reaches the load than you put in.
+PACKWORD | pulley | pulley | A pulley is a rope over a wheel: each rope strand holding the weight carries part of the load.
+PACKWORD | incline | inclined plane | A ramp lets you raise a load with less force by dragging it a longer distance up the slope.
+PACKWORD | axle | wheel and axle | A big wheel fixed to a small axle: turning the wheel a long way turns the axle a short way but with more force.
