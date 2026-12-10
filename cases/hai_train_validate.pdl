@@ -1,0 +1,53 @@
+# hai_train_validate (2026-12-10): TRAIN hai by teaching it words and grading replies, then VALIDATE what it stored.
+# Written BEFORE the proof run. HAND VALUES, from the formulas already in hai_teach (one content word x weight 0.50 = 50%;
+# grade 4 on a taught reply -> weight 0.8333 -> 83%):
+#   an unknown word is asked about, confidence 0%
+#   the answer is stored and quoted back, confidence 100% (you told me)
+#   the first recall of a taught word, confidence 50%
+#   grade 4 on that reply -> weight=0.8333
+#   the next recall of the same word, confidence 83%
+#   the lever define (= /teach in the REPL) stores the meaning from idle
+#   VALIDATE (the bug this case exists to catch): a QUESTION typed while hai waits for a meaning must NOT become the meaning.
+#   Today it does ("what is a tree" is stored as tree's meaning at 100%), so the bug-check is RED on purpose until the owner
+#   decides the rule (refuse a question-shaped meaning, or re-ask). A red bug-check is a finding, not flakiness.
+# Each check can FAIL. The one-shot verbs (turn, grade, cmd, bank) are the same engine the window and the REPL use.
+# DEBT: the case names the hai repo by absolute path (the case op expands only $T and $HOUSE), like hai_teach.
+RESULTS | ../results/hai_train_validate.txt
+ENV | LC_ALL | C
+
+CASE    | train-then-validate
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/hai_chat | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat.c | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat_core.c
+EXPECT_EXIT | 0 | builds-from-source
+
+# ---- TRAIN: teach one word, recall it, grade the reply, recall again
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/r | do u like this river
+EXPECT_OUT  | I do not know "river" yet | train-1-the-unknown-word-is-asked-about
+EXPECT_OUT  | (confidence 0%) | train-1-the-ask-is-zero-percent
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/r | a wide body of flowing water
+EXPECT_OUT  | I will remember what you said about "river": a wide body of flowing water | train-2-the-answer-is-stored-and-quoted
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/r | do u like the river
+EXPECT_OUT  | You taught me about "river": a wide body of flowing water | train-3-the-taught-reply-quotes-the-words
+EXPECT_OUT  | (confidence 50%) | train-3-the-first-recall-is-fifty-percent
+RUN | $T/hai_chat | grade | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/r | 4
+EXPECT_OUT  | weight=0.8333 | train-4-grade-4-moves-the-weight-to-five-sixths
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/r | the river
+EXPECT_OUT  | (confidence 83%) | train-5-the-graded-word-recalls-at-eighty-three-percent
+
+# ---- TRAIN with the define lever (no pending question)
+RUN | $T/hai_chat | cmd | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/r | define | bridge | a structure that crosses water
+RUN | $T/hai_chat | bank | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/r
+EXPECT_OUT  | a structure that crosses water | train-6-the-define-lever-stores-the-meaning
+EXPECT_OUT  | river | train-6b-the-earlier-word-is-still-in-the-bank
+
+# ---- VALIDATE: a control (a plain answer is stored as given), then the bug
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c | do u like this house
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c | a home you build and live in
+RUN | $T/hai_chat | bank | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c
+EXPECT_OUT  | a home you build and live in | validate-control-a-plain-answer-is-stored-as-given
+
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/b | do u like this tree
+RUN | $T/hai_chat | cmd | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/b | define | tree | a tall plant with a trunk
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/b | what is a tree
+RUN | $T/hai_chat | bank | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/b
+EXPECT_OUT_LACKS | what is a tree | validate-BUG-a-question-is-not-stored-as-a-meaning (RED today: see the header)
