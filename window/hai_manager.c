@@ -12,7 +12,7 @@
 #include <time.h>
 #include <unistd.h>
 #include "hai_chat_core.h"
-#include "hai_active.h"
+#include "hai_active.c"
 #include <dirent.h>
 #include <stdlib.h>
 

@@ -17,7 +17,7 @@
 #include <time.h>
 #include <unistd.h>
 #include "hai_chat_core.h"
-#include "hai_active.h"
+#include "hai_active.c"
 
 static int write_pointer(const char *dir, const char *file, const char *name) {
     char path[1300], tmp[1400]; mkdir(dir, 0755);
