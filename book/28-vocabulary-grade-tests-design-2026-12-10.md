@@ -119,7 +119,7 @@ Every line comes from a ledger row. Nothing is typed by hand.
 - The items ask the word and offer meanings; they do not test use of the word in a sentence.
 
 **Not done (OPEN):**
-1. **Standards match.** The terms are from the model's knowledge of a typical US grade-1 year. A match to the official Common Core / NGSS text is in progress elsewhere (`chat/curriculum/standards/`, untracked, by another author). Until it is done, the grade must not be called a standard curriculum.
+1. **Standards match: a first pass is done (2026-12-11).** Each course has `standards.tsv`: Math 17 of 18 terms mapped to a Common Core grade-1 code, Reading 11 of 18 (RF, L, RI, RL), Science 4 of 18 (NGSS grade 1 and K-2 engineering, checked against the NGSS PDF), the other five subjects NONE (no code set exists for them). The mapping is a model's judgment, checked by a script for codes and term order and read line by line; the code titles came from an unofficial mirror (thecorestandards.org), so the exact wording still needs checking against the official text. Until then the grade must not be called a standard curriculum. Sources and the K-2-ETS1 correction: `chat/curriculum/standards/SOURCES.md`.
 2. **Owner decisions A to E (section 6) are still open.** The pilot grew from two courses (Desktop and Science, the first draft) to eight courses (grade1-core). Nobody has confirmed that the eight-course grade is the pilot. Pass marks 70 / 75 / 75 are the proposal, not a decision.
 3. **Retakes on an alternate item set** (section 5): not built; every item set is used once.
 4. **Regeneration check** (section 7): the report from the ledger alone, byte for byte: not built.
