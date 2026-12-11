@@ -1,0 +1,18 @@
+habitat	NONE	No code matches; habitat is where living things live, not an external part.
+living thing	NONE	No code matches; codes cover external parts and parents/offspring, not living things generally.
+plant	NONE	No code matches; 1-LS1-1 covers plant external parts, not plants generally.
+animal	NONE	No code matches; 1-LS1-1 covers animal external parts, not animals generally.
+root	1-LS1-1	A root is an external part that helps a plant survive and grow.
+leaf	1-LS1-1	A leaf is an external part that helps a plant make food to survive.
+weather	NONE	No code matches; codes cover daylight patterns across seasons, not daily weather.
+season	1-ESS1-2	A season is a time of year; code relates daylight to times of year.
+rain	NONE	No code matches; no code covers rain or water falling from clouds.
+wind	NONE	No code matches; no code covers wind or moving air.
+sun	1-ESS1-1	The sun gives light daily; code covers observable, predictable patterns of the sun.
+thermometer	NONE	No code matches; a thermometer measures temperature, unlike the engineering design codes.
+push	NONE	No code matches; a push is a force, and no force code is listed.
+pull	NONE	No code matches; a pull is a force, and no force code is listed.
+force	NONE	No code matches; force means push or pull, which no listed code covers.
+motion	NONE	No code matches; motion (changing position) is not covered by any listed code.
+magnet	NONE	No code matches; magnet pull on metal is a force, not covered here.
+gravity	NONE	No code matches; gravity pulling things down is a force, not covered here.

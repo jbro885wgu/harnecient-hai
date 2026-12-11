@@ -12,3 +12,6 @@ How it was made (for future agents; this is the strategy that worked):
 What this is NOT:
 - The terms and meanings come from the model's knowledge of a typical US grade-1 year. They were NOT matched to the published Common Core, NGSS or state standard text. That match is the next step before any real school use.
 - No quizzes yet. Quizzes need items with four options drawn from the same course (see book 28 section 6, pilot construction).
+
+## Standards match (2026-12-11)
+Each course has `standards.tsv`: one row per term, a code from the subject's list or NONE, and a reason. Math 17/18 mapped, Reading 11/18, Science 4/18, the other five subjects NONE. The judgment is a model's, checked by a script for codes and order and read line by line; the titles are from an unofficial mirror (thecorestandards.org) and the NGSS PDF. See `chat/curriculum/standards/SOURCES.md`.
