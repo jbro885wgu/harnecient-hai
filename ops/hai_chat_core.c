@@ -17,7 +17,7 @@
 #define MAXW 16
 #define LINE 2048
 #define MAXL 256
-#define TMAX 64
+#define TMAX 512   /* was 64 (2026-12-11): a grade-1 core ledger teaches 144 terms; past this cap a DEFINE is silently not kept */
 
 typedef struct { char id[64], words[MAXW][64]; int nw; char reply[64], label[64]; } concept_t;
 typedef struct { char from[32], concept[64], to[32], action[32]; } next_t;
