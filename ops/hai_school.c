@@ -1,0 +1,357 @@
+/* hai_school - run a school grade over hai's append-only ledger.
+ *   hai_school lesson <datadir> <curr> <ledger> <gradeN> <Course> <unitK>
+ *   hai_school quiz   <datadir> <curr> <ledger> <gradeN> <Course> <unitK>
+ *   hai_school test   <datadir> <curr> <ledger> <gradeN> <Course>
+ *   hai_school final  <datadir> <curr> <ledger> <gradeN>
+ *   hai_school gate   <datadir> <curr> <ledger> <gradeN>
+ *   hai_school report <datadir> <curr> <ledger> <gradeN>
+ * Input: <curr>/<gradeN>/<Course>/unitK.lesson.pdl (DEFINE | word | meaning); unitK.quiz.pdl
+ *   (ITEM | id | word | optA | optB | optC | optD); unitK.quiz.key.pdl (KEY | id | letter);
+ *   per course test.pdl/test.key.pdl; per grade final.pdl/final.key.pdl; '#' comments and blank
+ *   lines are skipped; rows split on " | " (or "|"); fields trimmed. Ledger rows appended:
+ *   DEFINE|ts|word|meaning|lesson  LESSON|ts|grade|course|unit  QUIZ|ts|grade|course|unit|correct|total
+ *   TEST|ts|grade|course|correct|total  FINAL|ts|grade|correct|total  PASS|ts|grade   (ts = time(NULL))
+ * Output: QUIZ grade course unit c/t P% PASS|FAIL ; TEST grade course c/t P% PASS|FAIL ;
+ *   FINAL grade c/t P% PASS|FAIL ; PASSED grade | NOT PASSED grade | already loaded ;
+ *   report adds status: PASSED | status: NOT PASSED. Errors: one line on stderr.
+ * Pass marks: unit quiz 70, course test 75, final 75 (pass when correct*100 >= mark*total); percent integer.
+ * Exit: 0 ok, 2 usage or missing file, 3 write failed, 4 prerequisite missing, 6 gate not passed.
+ * Build: gcc -std=gnu11 -Wall -Wextra -O2 -I. -o hai_school ops/hai_school.c ops/hai_chat_core.c */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+#include <time.h>
+#include <dirent.h>
+#include <stdarg.h>
+#include <sys/stat.h>
+#include "hai_chat_core.h"
+
+#define MAXN 256
+#define PLEN 4096
+#define BANKLEN 65536
+
+typedef struct { char word[128], meaning[512]; } define_t;
+typedef struct { char id[128], word[128], opt[4][512]; } item_t;
+typedef struct { char id[128], letter[32]; } skey_t;
+typedef struct { char word[128], meaning[512]; } taught_t;
+typedef struct { char grade[64], course[256], unit[64]; } lesson_t;
+typedef struct { char grade[64], course[256], unit[64]; int correct, total; long order; } quiz_t;
+typedef struct { char grade[64], course[256]; int correct, total; long order; } test_t;
+typedef struct { char grade[64]; int correct, total; long order; } final_t;
+typedef struct { lesson_t lesson[MAXN]; int nl; quiz_t quiz[MAXN]; int nq; test_t test[MAXN]; int nt; final_t fin[MAXN]; int nf; long seq; } ledger_t;
+
+static int fail(int code, const char *msg) { fprintf(stderr, "hai_school: %s\n", msg); return code; }
+static void cp(char *d, size_t cap, const char *s) { snprintf(d, cap, "%s", s ? s : ""); }
+static int pf(char *d, size_t cap, const char *fmt, ...) {
+    va_list ap; va_start(ap, fmt); int n = vsnprintf(d, cap, fmt, ap); va_end(ap);
+    return n < 0 || (size_t)n >= cap;
+}
+static void clean(char *d, size_t cap, const char *s) {
+    size_t k = 0; if (!s) s = "";
+    for (; s[k] && k + 1 < cap; k++) { char c = s[k]; d[k] = (c == '|' || c == '\n' || c == '\r') ? ' ' : c; }
+    d[k] = 0;
+}
+static char *trim(char *s) {
+    while (isspace((unsigned char)*s)) s++;
+    char *e = s + strlen(s); while (e > s && isspace((unsigned char)e[-1])) *--e = 0; return s;
+}
+static int split_sep(char *line, char **f, int max, const char *sep) {
+    if (max <= 0) return 0;
+    size_t sl = strlen(sep); int n = 0; char *p = line; f[n++] = p;
+    while (n < max) { char *q = strstr(p, sep); if (!q) break; *q = 0; p = q + sl; f[n++] = p; }
+    for (int i = 0; i < n; i++) f[i] = trim(f[i]);
+    return n;
+}
+static int split_row(char *line, char **f, int max) {
+    if (strstr(line, " | ")) return split_sep(line, f, max, " | ");
+    return split_sep(line, f, max, "|");
+}
+static int readable(const char *path) { FILE *f = fopen(path, "r"); if (!f) return 0; fclose(f); return 1; }
+static int is_dir(const char *path) { struct stat st; return stat(path, &st) == 0 && S_ISDIR(st.st_mode); }
+
+static int append_row(const char *ledger, const char *fmt, ...) {
+    FILE *f = fopen(ledger, "a"); if (!f) return 0;
+    va_list ap; va_start(ap, fmt); int n = vfprintf(f, fmt, ap); va_end(ap);
+    int bad = n < 0 || fclose(f) != 0; return !bad;
+}
+
+static int find_lesson(const ledger_t *L, const char *g, const char *c, const char *u) {
+    for (int i = 0; i < L->nl; i++) if (!strcmp(L->lesson[i].grade, g) && !strcmp(L->lesson[i].course, c) && !strcmp(L->lesson[i].unit, u)) return i;
+    return -1;
+}
+static const quiz_t *find_quiz(const ledger_t *L, const char *g, const char *c, const char *u) {
+    for (int i = 0; i < L->nq; i++) if (!strcmp(L->quiz[i].grade, g) && !strcmp(L->quiz[i].course, c) && !strcmp(L->quiz[i].unit, u)) return &L->quiz[i];
+    return NULL;
+}
+static const test_t *find_test(const ledger_t *L, const char *g, const char *c) {
+    for (int i = 0; i < L->nt; i++) if (!strcmp(L->test[i].grade, g) && !strcmp(L->test[i].course, c)) return &L->test[i];
+    return NULL;
+}
+static const final_t *find_final(const ledger_t *L, const char *g) {
+    for (int i = 0; i < L->nf; i++) if (!strcmp(L->fin[i].grade, g)) return &L->fin[i];
+    return NULL;
+}
+static void scan_ledger(const char *ledger, ledger_t *L) {
+    FILE *fp = fopen(ledger, "r"); if (!fp) return;
+    char buf[PLEN];
+    while (fgets(buf, sizeof buf, fp)) {
+        buf[strcspn(buf, "\r\n")] = 0;
+        char *t = trim(buf); if (!*t || *t == '#') continue;
+        char *f[12]; int nf = split_row(t, f, 12); if (!nf) continue;
+        long ord = ++L->seq;
+        if (!strcmp(f[0], "LESSON") && nf >= 5) {
+            if (find_lesson(L, f[2], f[3], f[4]) >= 0) continue;
+            if (L->nl < MAXN) { lesson_t *x = &L->lesson[L->nl++]; cp(x->grade, sizeof x->grade, f[2]); cp(x->course, sizeof x->course, f[3]); cp(x->unit, sizeof x->unit, f[4]); }
+        } else if (!strcmp(f[0], "QUIZ") && nf >= 7) {
+            int k = -1; for (int i = 0; i < L->nq; i++) if (!strcmp(L->quiz[i].grade, f[2]) && !strcmp(L->quiz[i].course, f[3]) && !strcmp(L->quiz[i].unit, f[4])) k = i;
+            if (k < 0 && L->nq < MAXN) { k = L->nq++; quiz_t *x = &L->quiz[k]; cp(x->grade, sizeof x->grade, f[2]); cp(x->course, sizeof x->course, f[3]); cp(x->unit, sizeof x->unit, f[4]); }
+            if (k >= 0) { L->quiz[k].correct = atoi(f[5]); L->quiz[k].total = atoi(f[6]); L->quiz[k].order = ord; }
+        } else if (!strcmp(f[0], "TEST") && nf >= 6) {
+            int k = -1; for (int i = 0; i < L->nt; i++) if (!strcmp(L->test[i].grade, f[2]) && !strcmp(L->test[i].course, f[3])) k = i;
+            if (k < 0 && L->nt < MAXN) { k = L->nt++; test_t *x = &L->test[k]; cp(x->grade, sizeof x->grade, f[2]); cp(x->course, sizeof x->course, f[3]); }
+            if (k >= 0) { L->test[k].correct = atoi(f[4]); L->test[k].total = atoi(f[5]); L->test[k].order = ord; }
+        } else if (!strcmp(f[0], "FINAL") && nf >= 5) {
+            int k = -1; for (int i = 0; i < L->nf; i++) if (!strcmp(L->fin[i].grade, f[2])) k = i;
+            if (k < 0 && L->nf < MAXN) { k = L->nf++; final_t *x = &L->fin[k]; cp(x->grade, sizeof x->grade, f[2]); }
+            if (k >= 0) { L->fin[k].correct = atoi(f[3]); L->fin[k].total = atoi(f[4]); L->fin[k].order = ord; }
+        }
+    }
+    fclose(fp);
+}
+static ledger_t *read_ledger(const char *path) { ledger_t *L = calloc(1, sizeof *L); if (L) scan_ledger(path, L); return L; }
+
+static int load_define(const char *path, define_t *defs, int max, int *n) {
+    FILE *fp = fopen(path, "r"); if (!fp) return 2;
+    char buf[PLEN]; *n = 0;
+    while (fgets(buf, sizeof buf, fp)) {
+        buf[strcspn(buf, "\r\n")] = 0;
+        char *t = trim(buf); if (!*t || *t == '#') continue;
+        char *f[8]; int nf = split_row(t, f, 8); if (!nf || strcmp(f[0], "DEFINE")) continue;
+        if (nf < 3 || *n >= max) { fclose(fp); return 2; }
+        cp(defs[*n].word, sizeof defs[*n].word, f[1]); cp(defs[*n].meaning, sizeof defs[*n].meaning, f[2]); (*n)++;
+    }
+    fclose(fp); return 0;
+}
+static int read_items(const char *path, item_t *items, int max, int *n) {
+    FILE *fp = fopen(path, "r"); if (!fp) return 2;
+    char buf[PLEN]; *n = 0;
+    while (fgets(buf, sizeof buf, fp)) {
+        buf[strcspn(buf, "\r\n")] = 0;
+        char *t = trim(buf); if (!*t || *t == '#') continue;
+        char *f[12]; int nf = split_row(t, f, 12); if (!nf || strcmp(f[0], "ITEM")) continue;
+        if (nf < 7 || *n >= max) { fclose(fp); return 2; }
+        item_t *it = &items[(*n)++]; cp(it->id, sizeof it->id, f[1]); cp(it->word, sizeof it->word, f[2]);
+        for (int j = 0; j < 4; j++) cp(it->opt[j], sizeof it->opt[j], f[3 + j]);
+    }
+    fclose(fp); return 0;
+}
+static int read_keys(const char *path, skey_t *keys, int max, int *n) {
+    FILE *fp = fopen(path, "r"); if (!fp) return 2;
+    char buf[PLEN]; *n = 0;
+    while (fgets(buf, sizeof buf, fp)) {
+        buf[strcspn(buf, "\r\n")] = 0;
+        char *t = trim(buf); if (!*t || *t == '#') continue;
+        char *f[8]; int nf = split_row(t, f, 8); if (!nf || strcmp(f[0], "KEY")) continue;
+        if (nf < 3 || *n >= max) { fclose(fp); return 2; }
+        skey_t *k = &keys[(*n)++]; cp(k->id, sizeof k->id, f[1]); cp(k->letter, sizeof k->letter, f[2]);
+    }
+    fclose(fp); return 0;
+}
+
+static const skey_t *find_key(const skey_t *keys, int n, const char *id) {
+    for (int i = 0; i < n; i++) if (!strcmp(keys[i].id, id)) return &keys[i];
+    return NULL;
+}
+static int answer_letter(const taught_t *taught, int nt, const char *word, char (*opt)[512]) {
+    const char *meaning = NULL;
+    for (int i = 0; i < nt; i++) if (!strcmp(taught[i].word, word)) { meaning = taught[i].meaning; break; }
+    if (!meaning) return 0;
+    for (int j = 0; j < 4; j++) if (!strcmp(opt[j], meaning)) return 'A' + j;
+    return 0;
+}
+static int score_files(const char *datadir, const char *ledger, const char *itemfile, const char *keyfile, int *correct, int *total) {
+    item_t *items = calloc(MAXN, sizeof *items); skey_t *keys = calloc(MAXN, sizeof *keys); taught_t *taught = calloc(MAXN, sizeof *taught);
+    char *bank = malloc(BANKLEN); int ni = 0, nk = 0, ntaught = 0; int rc = 2; *correct = *total = 0;
+    if (!items || !keys || !taught || !bank) goto done;
+    if (read_items(itemfile, items, MAXN, &ni)) goto done;
+    if (read_keys(keyfile, keys, MAXN, &nk)) goto done;
+    bank[0] = 0;
+    hai_chat_bank(datadir, ledger, bank, BANKLEN);   /* read only: replay, never a chat turn */
+    for (char *p = bank; *p; ) {                     /* TAUGHT|word|meaning|marked|trust */
+        char *nl = strchr(p, '\n'); if (nl) *nl = 0;
+        char *f[8]; int nf = split_row(p, f, 8);
+        if (nf >= 4 && !strcmp(f[0], "TAUGHT") && ntaught < MAXN) { cp(taught[ntaught].word, sizeof taught[ntaught].word, f[1]); cp(taught[ntaught].meaning, sizeof taught[ntaught].meaning, f[2]); ntaught++; }
+        p = nl ? nl + 1 : p + strlen(p);
+    }
+    for (int i = 0; i < ni; i++) {
+        int letter = answer_letter(taught, ntaught, items[i].word, items[i].opt);
+        const skey_t *k = find_key(keys, nk, items[i].id); char got[2]; got[0] = (char)letter; got[1] = 0;
+        if (letter && k && k->letter[0] && !strcmp(got, k->letter)) (*correct)++;
+        (*total)++;
+    }
+    rc = 0;
+done:
+    free(items); free(keys); free(taught); free(bank); return rc;
+}
+
+/* One authority for every pass rule: the gate and the printed lines both call passes(), so a change to a mark cannot split them. */
+#define QUIZ_MARK 70
+#define TEST_MARK 75
+#define FINAL_MARK 75
+static int percent(int correct, int total) { return total ? correct * 100 / total : 0; }
+static int passes(int correct, int total, int mark) { return correct * 100 >= mark * total; }
+static int quiz_ok(const quiz_t *q) { return passes(q->correct, q->total, QUIZ_MARK); }
+static int test_ok(const test_t *t) { return passes(t->correct, t->total, TEST_MARK); }
+static int final_ok(const final_t *f) { return passes(f->correct, f->total, FINAL_MARK); }
+static void print_quiz(const char *g, const char *c, const char *u, int correct, int total) { printf("QUIZ %s %s %s %d/%d %d%% %s\n", g, c, u, correct, total, percent(correct, total), passes(correct, total, QUIZ_MARK) ? "PASS" : "FAIL"); }
+static void print_test(const char *g, const char *c, int correct, int total) { printf("TEST %s %s %d/%d %d%% %s\n", g, c, correct, total, percent(correct, total), passes(correct, total, TEST_MARK) ? "PASS" : "FAIL"); }
+static void print_final(const char *g, int correct, int total) { printf("FINAL %s %d/%d %d%% %s\n", g, correct, total, percent(correct, total), passes(correct, total, FINAL_MARK) ? "PASS" : "FAIL"); }
+
+static int cmpstr(const void *a, const void *b) { return strcmp((const char *)a, (const char *)b); }
+static int scan_courses(const char *grade_path, char courses[][256], int max, int *n) {
+    DIR *d = opendir(grade_path); if (!d) return -1;
+    struct dirent *e; *n = 0;
+    while ((e = readdir(d)) != NULL) {
+        if (e->d_name[0] == '.' || *n >= max) continue;
+        char full[PLEN]; if (pf(full, sizeof full, "%s/%s", grade_path, e->d_name)) continue;
+        if (!is_dir(full)) continue;
+        if (strlen(e->d_name) >= 256) continue;
+        cp(courses[*n], 256, e->d_name); (*n)++;
+    }
+    closedir(d); qsort(courses, (size_t)*n, sizeof courses[0], cmpstr); return 0;
+}
+static int scan_units(const char *course_path, char units[][64], int max, int *n) {
+    const char *suf = ".lesson.pdl"; size_t sl = strlen(suf);
+    DIR *d = opendir(course_path); if (!d) return -1;
+    struct dirent *e; *n = 0;
+    while ((e = readdir(d)) != NULL) {
+        if (*n >= max) continue;
+        const char *name = e->d_name; size_t nl = strlen(name); size_t k = nl - sl;
+        if (nl <= 4 + sl || strncmp(name, "unit", 4) || strcmp(name + nl - sl, suf)) continue;
+        if (k < sizeof units[0]) { memcpy(units[*n], name, k); units[*n][k] = 0; (*n)++; }
+    }
+    closedir(d); qsort(units, (size_t)*n, sizeof units[0], cmpstr); return 0;
+}
+
+static int grade_passed(const ledger_t *L, const char *grade, const char *grade_path) {
+    char courses[MAXN][256]; int nc = 0;
+    if (scan_courses(grade_path, courses, MAXN, &nc) != 0) return 0;
+    for (int ci = 0; ci < nc; ci++) {
+        char course_path[PLEN]; if (pf(course_path, sizeof course_path, "%s/%s", grade_path, courses[ci])) return 0;
+        char units[MAXN][64]; int nu = 0; scan_units(course_path, units, MAXN, &nu);
+        for (int ui = 0; ui < nu; ui++) { const quiz_t *q = find_quiz(L, grade, courses[ci], units[ui]); if (!q || !quiz_ok(q)) return 0; }
+        const test_t *t = find_test(L, grade, courses[ci]); if (!t || !test_ok(t)) return 0;
+    }
+    const final_t *fin = find_final(L, grade); return fin && final_ok(fin);
+}
+static int grade_paths(const char *curr, const char *grade, char *grade_path, char *course_path, const char *course) {
+    if (pf(grade_path, PLEN, "%s/%s", curr, grade)) return 0;
+    if (course_path && pf(course_path, PLEN, "%s/%s", grade_path, course)) return 0;
+    return 1;
+}
+static int bad_atom(const char *s) { return !s || !*s || strchr(s, '|') || strchr(s, '\n') || strchr(s, '\r'); }
+
+/* lesson: load a unit's DEFINE rows into hai plus a LESSON marker, unless this unit was already loaded. */
+static int verb_lesson(const char *datadir, const char *curr, const char *ledger, const char *grade, const char *course, const char *unit) {
+    (void)datadir;
+    char grade_path[PLEN], course_path[PLEN]; if (!grade_paths(curr, grade, grade_path, course_path, course)) return fail(2, "path too long");
+    char lesson_path[PLEN]; if (pf(lesson_path, sizeof lesson_path, "%s/%s.lesson.pdl", course_path, unit)) return fail(2, "path too long");
+    if (!readable(lesson_path)) return fail(2, "no such lesson file");
+    ledger_t *L = read_ledger(ledger); if (!L) return fail(2, "out of memory");
+    if (find_lesson(L, grade, course, unit) >= 0) { printf("already loaded\n"); free(L); return 0; }
+    free(L);
+    define_t *defs = calloc(MAXN, sizeof *defs); if (!defs) return fail(2, "out of memory");
+    int nd = 0; if (load_define(lesson_path, defs, MAXN, &nd)) { free(defs); return fail(2, "cannot read lesson file"); }
+    long ts = (long)time(NULL); int ok = 1;
+    for (int i = 0; i < nd && ok; i++) { char w[128], m[512]; clean(w, sizeof w, defs[i].word); clean(m, sizeof m, defs[i].meaning); ok = append_row(ledger, "DEFINE|%ld|%s|%s|lesson\n", ts, w, m); }
+    if (ok) ok = append_row(ledger, "LESSON|%ld|%s|%s|%s\n", ts, grade, course, unit);
+    free(defs); return ok ? 0 : fail(3, "write failed");
+}
+
+/* quiz: score a unit's items against hai's own meanings; append QUIZ; print c/t P% PASS|FAIL; a FAIL is still exit 0. */
+static int verb_quiz(const char *datadir, const char *curr, const char *ledger, const char *grade, const char *course, const char *unit) {
+    char grade_path[PLEN], course_path[PLEN]; if (!grade_paths(curr, grade, grade_path, course_path, course)) return fail(2, "path too long");
+    ledger_t *L = read_ledger(ledger); if (!L) return fail(2, "out of memory");
+    int have = find_lesson(L, grade, course, unit) >= 0; free(L);
+    if (!have) return fail(4, "lesson not loaded");
+    char itemfile[PLEN], keyfile[PLEN];
+    if (pf(itemfile, sizeof itemfile, "%s/%s.quiz.pdl", course_path, unit) || pf(keyfile, sizeof keyfile, "%s/%s.quiz.key.pdl", course_path, unit)) return fail(2, "path too long");
+    int correct = 0, total = 0; if (score_files(datadir, ledger, itemfile, keyfile, &correct, &total)) return fail(2, "missing or bad quiz file");
+    if (!append_row(ledger, "QUIZ|%ld|%s|%s|%s|%d|%d\n", (long)time(NULL), grade, course, unit, correct, total)) return fail(3, "write failed");
+    print_quiz(grade, course, unit, correct, total); return 0;
+}
+
+/* test: needs every unit's LESSON; score test.pdl against test.key.pdl; append TEST; pass mark 75; FAIL is still exit 0. */
+static int verb_test(const char *datadir, const char *curr, const char *ledger, const char *grade, const char *course) {
+    char grade_path[PLEN], course_path[PLEN]; if (!grade_paths(curr, grade, grade_path, course_path, course)) return fail(2, "path too long");
+    if (!is_dir(course_path)) return fail(2, "no such course");
+    char units[MAXN][64]; int nu = 0; if (scan_units(course_path, units, MAXN, &nu) != 0) return fail(2, "no such course");
+    ledger_t *L = read_ledger(ledger); if (!L) return fail(2, "out of memory");
+    int have_all = 1; for (int i = 0; i < nu && have_all; i++) have_all = find_lesson(L, grade, course, units[i]) >= 0; free(L);
+    if (!have_all) return fail(4, "not every unit has a lesson");
+    char itemfile[PLEN], keyfile[PLEN];
+    if (pf(itemfile, sizeof itemfile, "%s/test.pdl", course_path) || pf(keyfile, sizeof keyfile, "%s/test.key.pdl", course_path)) return fail(2, "path too long");
+    int correct = 0, total = 0; if (score_files(datadir, ledger, itemfile, keyfile, &correct, &total)) return fail(2, "missing or bad test file");
+    if (!append_row(ledger, "TEST|%ld|%s|%s|%d|%d\n", (long)time(NULL), grade, course, correct, total)) return fail(3, "write failed");
+    print_test(grade, course, correct, total); return 0;
+}
+
+/* final: needs the latest TEST of every course of the grade to pass; score final.pdl; append FINAL; pass mark 75; FAIL is exit 0. */
+static int verb_final(const char *datadir, const char *curr, const char *ledger, const char *grade) {
+    char grade_path[PLEN]; if (!grade_paths(curr, grade, grade_path, NULL, NULL)) return fail(2, "path too long");
+    if (!is_dir(grade_path)) return fail(2, "no such grade");
+    char courses[MAXN][256]; int nc = 0; if (scan_courses(grade_path, courses, MAXN, &nc) != 0) return fail(2, "no such grade");
+    ledger_t *L = read_ledger(ledger); if (!L) return fail(2, "out of memory");
+    int ready = 1; for (int i = 0; i < nc && ready; i++) { const test_t *t = find_test(L, grade, courses[i]); ready = t && test_ok(t); } free(L);
+    if (!ready) return fail(4, "course tests have not passed");
+    char itemfile[PLEN], keyfile[PLEN];
+    if (pf(itemfile, sizeof itemfile, "%s/final.pdl", grade_path) || pf(keyfile, sizeof keyfile, "%s/final.key.pdl", grade_path)) return fail(2, "path too long");
+    int correct = 0, total = 0; if (score_files(datadir, ledger, itemfile, keyfile, &correct, &total)) return fail(2, "missing or bad final file");
+    if (!append_row(ledger, "FINAL|%ld|%s|%d|%d\n", (long)time(NULL), grade, correct, total)) return fail(3, "write failed");
+    print_final(grade, correct, total); return 0;
+}
+
+/* gate: PASS only when every unit's latest QUIZ, every course's latest TEST and the latest FINAL pass; append PASS; else write nothing. */
+static int verb_gate(const char *datadir, const char *curr, const char *ledger, const char *grade) {
+    (void)datadir;
+    char grade_path[PLEN]; if (!grade_paths(curr, grade, grade_path, NULL, NULL)) return fail(2, "path too long");
+    if (!is_dir(grade_path)) return fail(2, "no such grade");
+    ledger_t *L = read_ledger(ledger); if (!L) return fail(2, "out of memory");
+    int passed = grade_passed(L, grade, grade_path); free(L);
+    if (!passed) { printf("NOT PASSED %s\n", grade); return fail(6, "gate not passed"); }
+    if (!append_row(ledger, "PASS|%ld|%s\n", (long)time(NULL), grade)) return fail(3, "write failed");
+    printf("PASSED %s\n", grade); return 0;
+}
+
+/* report: print the latest QUIZ, TEST and FINAL rows of this grade in printed-verb form, then the gate status; write nothing. */
+static int verb_report(const char *datadir, const char *curr, const char *ledger, const char *grade) {
+    (void)datadir;
+    char grade_path[PLEN]; if (!grade_paths(curr, grade, grade_path, NULL, NULL)) return fail(2, "path too long");
+    if (!is_dir(grade_path)) return fail(2, "no such grade");
+    ledger_t *L = read_ledger(ledger); if (!L) return fail(2, "out of memory");
+    for (int i = 0; i < L->nq; i++) if (!strcmp(L->quiz[i].grade, grade)) print_quiz(grade, L->quiz[i].course, L->quiz[i].unit, L->quiz[i].correct, L->quiz[i].total);
+    for (int i = 0; i < L->nt; i++) if (!strcmp(L->test[i].grade, grade)) print_test(grade, L->test[i].course, L->test[i].correct, L->test[i].total);
+    for (int i = 0; i < L->nf; i++) if (!strcmp(L->fin[i].grade, grade)) print_final(grade, L->fin[i].correct, L->fin[i].total);
+    printf("status: %s\n", grade_passed(L, grade, grade_path) ? "PASSED" : "NOT PASSED"); free(L); return 0;
+}
+
+static const char *USAGE = "usage: hai_school lesson|quiz <datadir> <curr> <ledger> <gradeN> <Course> <unitK> | test <datadir> <curr> <ledger> <gradeN> <Course> | final|gate|report <datadir> <curr> <ledger> <gradeN>";
+int main(int argc, char **argv) {
+    if (argc < 2) return fail(2, USAGE);
+    const char *v = argv[1];
+    if (!strcmp(v, "lesson") || !strcmp(v, "quiz")) {
+        if (argc != 8) return fail(2, USAGE);
+        if (bad_atom(argv[5]) || bad_atom(argv[6]) || bad_atom(argv[7])) return fail(2, "bad grade, course or unit");
+        return !strcmp(v, "lesson") ? verb_lesson(argv[2], argv[3], argv[4], argv[5], argv[6], argv[7]) : verb_quiz(argv[2], argv[3], argv[4], argv[5], argv[6], argv[7]);
+    }
+    if (!strcmp(v, "test")) { if (argc != 7) return fail(2, USAGE); if (bad_atom(argv[5]) || bad_atom(argv[6])) return fail(2, "bad grade or course"); return verb_test(argv[2], argv[3], argv[4], argv[5], argv[6]); }
+    if (!strcmp(v, "final") || !strcmp(v, "gate") || !strcmp(v, "report")) {
+        if (argc != 6) return fail(2, USAGE);
+        if (bad_atom(argv[5])) return fail(2, "bad grade");
+        if (!strcmp(v, "final")) return verb_final(argv[2], argv[3], argv[4], argv[5]);
+        if (!strcmp(v, "gate")) return verb_gate(argv[2], argv[3], argv[4], argv[5]);
+        return verb_report(argv[2], argv[3], argv[4], argv[5]);
+    }
+    return fail(2, USAGE);
+}

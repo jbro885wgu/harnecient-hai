@@ -1,0 +1,3 @@
+# fixture: unit 1 quiz. ITEM | id | word | optA | optB | optC | optD. Options are the fixed meanings of section 6 of the case header.
+ITEM | q1 | house | the LyfeDesk desktop we both work in | a kind of fruit | a loud sound | a color of paint
+ITEM | q2 | bar | a kind of fruit | a loud sound | the strip of buttons along the top | a color of paint

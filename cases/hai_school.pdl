@@ -1,0 +1,100 @@
+# hai_school (2026-12-11): the school pilot. Lessons, unit quizzes, a course test, a final exam and a gate, from ledger rows.
+# Written BEFORE the op (judge first). The op is ops/hai_school.c (ONE .c file, no header; owner rule), built with ops/hai_chat_core.c.
+#
+# FORMATS (the contract the op must follow)
+#   curriculum: <curr>/<gradeN>/<Course>/unitK.lesson.pdl   DEFINE | word | meaning      (the pack format; # lines are comments)
+#               <curr>/<gradeN>/<Course>/unitK.quiz.pdl     ITEM | id | word | optA | optB | optC | optD
+#               <curr>/<gradeN>/<Course>/unitK.quiz.key.pdl KEY | id | letter
+#               <curr>/<gradeN>/<Course>/test.pdl and test.key.pdl (same shapes)
+#               <curr>/<gradeN>/final.pdl and final.key.pdl (same shapes)
+#   ledger (school.ledger, append only; the chat replay ignores the rows it does not know):
+#               DEFINE|ts|word|meaning|lesson      LESSON|ts|grade|course|unit
+#               QUIZ|ts|grade|course|unit|correct|total     TEST|ts|grade|course|correct|total
+#               FINAL|ts|grade|correct|total       PASS|ts|grade
+#   answers: hai's OWN meaning for the word, read from its bank (hai_chat_bank, read only, never a chat turn: a chat question to an
+#            unknown word starts the teach loop). The option whose text equals that meaning is hai's answer letter. No meaning = no answer = wrong.
+#   scoring: correct when hai's letter equals KEY. Percent is integer: correct*100 / total.
+#   pass marks: unit quiz 70, course test 75, final 75 (pass when correct*100 >= mark*total). Latest attempt of each counts.
+#   gate: PASS row only when every unit quiz (latest), every course test (latest) and the final (latest) pass.
+#   verbs: hai_school lesson|quiz <datadir> <curr> <ledger> <gradeN> <Course> <unitK>
+#          hai_school test <datadir> <curr> <ledger> <gradeN> <Course>
+#          hai_school final <datadir> <curr> <ledger> <gradeN>
+#          hai_school gate|report <datadir> <curr> <ledger> <gradeN>
+#   exit: 0 ok (a FAIL result is still exit 0), 2 usage or missing file, 3 write failed, 4 prerequisite missing (lesson not loaded,
+#         test before its lessons, final before the course tests pass), 6 gate not passed.
+#   printed lines (exact): QUIZ gradeN Course unitK c/t P% PASS|FAIL ; TEST gradeN Course c/t P% PASS|FAIL ;
+#                          FINAL gradeN c/t P% PASS|FAIL ; PASSED gradeN ; NOT PASSED gradeN ; status: NOT PASSED
+#
+# HAND VALUES (computed from the fixtures in cases/fixtures/school before any run):
+#   house = option A, bar = option C, door = option B (the fixture options are fixed)
+#   unit1 quiz: q1 house key A (hai A: correct), q2 bar key C (correct)            -> 2/2 100% PASS
+#   unit2 quiz: qa door key B (correct), qb house key A (correct), qc door key C (hai B: wrong) -> 2/3 66% FAIL (66 < 70)
+#   test:       t1 house A ok, t2 bar C ok, t3 door B ok, t4 bar key B (hai C: wrong)  -> 3/4 75% PASS (75 = 75, boundary)
+#   final:      f1 house A ok, f2 door key D (hai B: wrong), f3 bar C ok, f4 door key C (hai B: wrong) -> 2/4 50% FAIL
+#   gate after a failed final and a failed unit2 quiz -> NOT PASSED, exit 6, no PASS row
+#   shuffled-key control (curr-shuffled, KEY q1 B, q2 A): hai A and C both wrong -> 0/2 0% FAIL
+#   floor: a quiz on an empty ledger (no lesson loaded) -> exit 4, nothing scored
+#   causality: quiz unit2 before the unit2 lesson -> exit 4
+#
+# Each check can FAIL. Controls: floor, ceiling (unit1 quiz 100%), causality, key shuffle, leak (no KEY row in the ledger, no PASS row).
+# NOT COVERED in v1: regeneration of the report from the ledger alone (a later check), alternate item sets (retakes use set A only).
+# DEBT: absolute paths (the case op expands only $T and $HOUSE), like the other hai cases.
+
+RESULTS | ../results/hai_school.txt
+ENV | LC_ALL | C
+
+CASE    | school-pilot
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/hai_school | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_school.c | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat_core.c
+EXPECT_EXIT | 0 | builds-from-source
+
+# floor: no lesson loaded, nothing to answer from
+RUN | $T/hai_school | quiz | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/curr | $T/s.ledger | grade1 | Desktop | unit1
+EXPECT_EXIT | 4 | floor-quiz-before-lesson-is-refused
+
+# unit 1: lesson, then the quiz (ceiling: every answer is in the bank, 100 percent)
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/curr | $T/s.ledger | grade1 | Desktop | unit1
+EXPECT_EXIT | 0 | unit1-lesson-loads
+RUN | $T/hai_school | quiz | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/curr | $T/s.ledger | grade1 | Desktop | unit1
+EXPECT_OUT  | QUIZ grade1 Desktop unit1 2/2 100% PASS | unit1-quiz-is-100-percent-and-passes
+EXPECT_EXIT | 0 | unit1-quiz-exit-zero
+
+# causality: unit 2 quiz before its lesson is refused
+RUN | $T/hai_school | quiz | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/curr | $T/s.ledger | grade1 | Desktop | unit2
+EXPECT_EXIT | 4 | causality-unit2-quiz-before-its-lesson-is-refused
+
+# unit 2: lesson, then a quiz that fails at 66 percent
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/curr | $T/s.ledger | grade1 | Desktop | unit2
+EXPECT_EXIT | 0 | unit2-lesson-loads
+RUN | $T/hai_school | quiz | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/curr | $T/s.ledger | grade1 | Desktop | unit2
+EXPECT_OUT  | QUIZ grade1 Desktop unit2 2/3 66% FAIL | unit2-quiz-is-66-and-fails-the-70-mark
+EXPECT_EXIT | 0 | a-failed-quiz-is-still-exit-zero
+
+# course test: 3 of 4 = 75 percent, exactly the pass mark
+RUN | $T/hai_school | test | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/curr | $T/s.ledger | grade1 | Desktop
+EXPECT_OUT  | TEST grade1 Desktop 3/4 75% PASS | course-test-75-percent-is-a-pass-on-the-boundary
+EXPECT_EXIT | 0 | course-test-exit-zero
+
+# final exam: 2 of 4 = 50 percent, a fail
+RUN | $T/hai_school | final | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/curr | $T/s.ledger | grade1
+EXPECT_OUT  | FINAL grade1 2/4 50% FAIL | final-exam-50-percent-fails
+EXPECT_EXIT | 0 | final-exit-zero
+
+# gate: a failed final and a failed unit quiz keep the grade closed
+RUN | $T/hai_school | gate | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/curr | $T/s.ledger | grade1
+EXPECT_EXIT | 6 | gate-stays-closed-after-a-failed-final
+EXPECT_OUT  | NOT PASSED grade1 | gate-says-not-passed
+RUN | $T/hai_school | report | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/curr | $T/s.ledger | grade1
+EXPECT_OUT  | QUIZ grade1 Desktop unit2 2/3 66% FAIL | report-shows-the-failed-quiz
+EXPECT_OUT  | TEST grade1 Desktop 3/4 75% PASS | report-shows-the-passed-test
+EXPECT_OUT  | FINAL grade1 2/4 50% FAIL | report-shows-the-failed-final
+EXPECT_OUT  | status: NOT PASSED | report-status-is-not-passed
+
+# leak and ghost-data: the answer key and the pass row never reach the ledger
+EXPECT_LACKS | $T/s.ledger | KEY | the-answer-key-is-never-written-to-the-ledger
+EXPECT_LACKS | $T/s.ledger | PASS | no-pass-row-while-the-gate-is-closed
+
+# key-shuffle control: the same unit with its key moved one place scores 0 percent
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/curr-shuffled | $T/sh.ledger | grade1 | Desktop | unit1
+RUN | $T/hai_school | quiz | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/curr-shuffled | $T/sh.ledger | grade1 | Desktop | unit1
+EXPECT_OUT  | QUIZ grade1 Desktop unit1 0/2 0% FAIL | key-shuffle-control-scores-zero
