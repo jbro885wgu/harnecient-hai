@@ -1,0 +1,4 @@
+# draft pilot Desktop unit3
+DEFINE | harnecient | the project that builds me and the tools around me
+DEFINE | entity | a character or helper in the house with its own folder, like a pet or an agent
+DEFINE | attention | which words you tell me matter most: I ask about marked words first and count them double

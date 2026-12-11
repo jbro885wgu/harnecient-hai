@@ -1,0 +1,4 @@
+# draft pilot Desktop unit2
+DEFINE | harness | a test that can fail, so a claim is checked and not only said
+DEFINE | ledger | the append-only list of rows that is the one record of what happened; everything else is rebuilt from it
+DEFINE | hai | me: a small chat that learns the words you teach it and shows what it is unsure of
