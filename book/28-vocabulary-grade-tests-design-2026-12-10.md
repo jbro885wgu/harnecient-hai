@@ -90,12 +90,43 @@ GRADE 1  (pilot)                                     status: IN PROGRESS
 ```
 Every line comes from a ledger row. Nothing is typed by hand.
 
-## 9. Steps after the owner decides (DESIGN; nothing done)
+## 9. Steps after the owner decides (DESIGN; steps 2 to 4 are done for grade-1 core, see section 11)
 1. Decide A to E. Write the chosen grade and courses into section 1 as the pilot.
 2. Build the replay and the report card for the pilot (ops, from the ledger rows of section 4). Case: floor, ceiling, causality, key shuffle, leak check, regeneration (section 7).
 3. Draft the pilot's lessons and items (decision D), read them, then run the case.
 4. Run the pilot end to end: lessons, quizzes, course tests, final, gate. Publish its report card with OBS numbers only.
 5. Only then add more grades.
+
+## 11. Status, 2026-12-11 (OBS unless marked): the grade-1 core runs end to end
+
+**What exists (repo `hai` branch, commits by the Claude sessions of 2026-12-11):**
+- The op `ops/hai_school.c` and its judge `cases/hai_school.pdl` (22 checks), committed in `70bf9c8`. Its pass rule is one function now (`passes()`, marks 70 / 75 / 75).
+- The grade-1 core curriculum: 8 courses (Reading, Math, Science, SocialStudies, Art, Music, PE, LunchRecess), 3 units each, 144 terms, in `chat/curriculum/grade1-core/` (`d0638b6`). Terms are NOT yet matched to a standard (see below).
+- **Quizzes, course tests and the grade final (this session, commit `11f2473`):** 24 unit quizzes (6 items each), 8 course tests (18 items each, every term of the course), one final (16 items, two terms per course). Keys are separate files. Built by `gen.sh`, a deterministic script (not a model): distractors are meanings of OTHER terms of the SAME course at fixed course offsets (quiz +1 +2 +3, test +4 +5 +6, final +7 +8 +9). The correct letter sits at term index mod 4.
+- **Judge for the content:** a second script, written separately, checks every item: the word is a lesson word of its course, all four options are meanings of that course, options are distinct, the keyed option is exactly the lesson meaning, one key per item, counts right. Result: 0 failures. Negative control: one planted wrong key was caught.
+- **Judge for the whole grade:** `cases/hai_school_grade1core.pdl`, 62 checks, through the real folder, one scratch ledger. 62 of 62 PASS. Controls inside: a quiz before its lesson exits 4; the gate with nothing done exits 6.
+- **Shuffled-key control on the full grade:** every key rotated one place; all 24 quizzes fail and the gate stays closed (exit 6).
+
+**What the full-grade run found (OBS):**
+- **A silent cap in the chat engine.** `hai_chat_core.c` had `#define TMAX 64`. The bank kept 64 of the 144 terms, and the 65th and later DEFINE rows were dropped with no error. The earlier two-course pilot (22 terms) never reached the cap, so the fault only showed on a full-grade run. Fixed in this session: `TMAX` is now 512 (commit `7ab1cc6`, with the whole-grade judge case). Regression after the change: `hai_school` 22/22, `hai_chat` 17/17, `hai_teach` 54/54, `hai_send` 13/13; `hai_train_validate` 11 pass, 1 red by design (the question-stored-as-meaning bug).
+- **The cap is still a cap, and the drop is still silent.** A grade over 512 terms would lose words again without any message. OPEN: make an over-cap DEFINE an error (or a visible count), and give a grade its own bank or a larger array.
+
+**Result of the full-grade run (RAN, scratch ledger, 2026-12-11):** lessons 24/24 (144 DEFINE rows); unit quizzes 24/24 at 100% PASS; course tests 8/8 at 100% PASS; final 16/16 at 100% PASS; gate PASSED grade1-core (exit 0).
+
+**What this does NOT show (keep on every report card, section 2):**
+- The 100% is a CEILING. hai answers from the meanings it was taught, so a full score proves the pipeline (load, match, key, gate), not that a child learned anything. A learning claim needs rephrased items (decision E) and a person taking the test.
+- The distractors come from the same course, so a wrong option is always a real term of that course. That is a fair test of the course vocabulary, not of reading.
+- The items ask the word and offer meanings; they do not test use of the word in a sentence.
+
+**Not done (OPEN):**
+1. **Standards match.** The terms are from the model's knowledge of a typical US grade-1 year. A match to the official Common Core / NGSS text is in progress elsewhere (`chat/curriculum/standards/`, untracked, by another author). Until it is done, the grade must not be called a standard curriculum.
+2. **Owner decisions A to E (section 6) are still open.** The pilot grew from two courses (Desktop and Science, the first draft) to eight courses (grade1-core). Nobody has confirmed that the eight-course grade is the pilot. Pass marks 70 / 75 / 75 are the proposal, not a decision.
+3. **Retakes on an alternate item set** (section 5): not built; every item set is used once.
+4. **Regeneration check** (section 7): the report from the ledger alone, byte for byte: not built.
+5. **Report card** (section 8): the op prints lines; the card format is not built.
+6. **Commit of the content:** the generated quiz, test and final files are data in the hai repo (`chat/curriculum/grade1-core/`). Each is committed with an explicit path, not swept in with the standards folder.
+
+**Method note for the next agent:** run the whole grade before calling a pilot done. A two-course run would have hidden the cap. The generated files are reproducible from `gen.sh` (scratch, not in the repo; the judge is `judge.sh`, also scratch) and the judge case is in the repo.
 
 ## 10. External references
 - hai code: `ops/hai_chat_core.c` (replay, DEFINE, unknown-word ask), `chat/data/packs/` (the meanings), `chat/data/concepts.pdl` (keywords).
