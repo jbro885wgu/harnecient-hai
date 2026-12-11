@@ -1,0 +1,19 @@
+# grade1-core Math course test (18 items, all terms). GENERATED 2026-12-11 by a script: distractors at course offsets +4 +5 +6.
+ITEM | t1 | addend | a number you add to another number | a smaller amount than another | exactly the same amount as | groups of ten ones put together
+ITEM | t2 | sum | exactly the same amount as | the answer when you add two numbers | groups of ten ones put together | single units standing all alone
+ITEM | t3 | count | groups of ten ones put together | single units standing all alone | say numbers in order one by one | the answer when you subtract
+ITEM | t4 | more | single units standing all alone | the answer when you subtract | take away some from a group | a bigger amount than another
+ITEM | t5 | less | a smaller amount than another | the answer when you subtract | take away some from a group | where a digit sits in a number
+ITEM | t6 | equal | take away some from a group | exactly the same amount as | where a digit sits in a number | a number sign from zero to nine
+ITEM | t7 | tens | where a digit sits in a number | a number sign from zero to nine | groups of ten ones put together | a round shape with no corners
+ITEM | t8 | ones | a number sign from zero to nine | a round shape with no corners | a shape with three straight sides | single units standing all alone
+ITEM | t9 | difference | the answer when you subtract | a round shape with no corners | a shape with three straight sides | a shape with four straight sides
+ITEM | t10 | minus | a shape with three straight sides | take away some from a group | a shape with four straight sides | how long something is from end to end
+ITEM | t11 | place value | a shape with four straight sides | how long something is from end to end | where a digit sits in a number | how heavy something is when held
+ITEM | t12 | digit | how long something is from end to end | how heavy something is when held | a tool that tells what time it is | a number sign from zero to nine
+ITEM | t13 | circle | a round shape with no corners | how heavy something is when held | a tool that tells what time it is | a number you add to another number
+ITEM | t14 | triangle | a tool that tells what time it is | a shape with three straight sides | a number you add to another number | the answer when you add two numbers
+ITEM | t15 | rectangle | a number you add to another number | the answer when you add two numbers | a shape with four straight sides | say numbers in order one by one
+ITEM | t16 | length | the answer when you add two numbers | say numbers in order one by one | a bigger amount than another | how long something is from end to end
+ITEM | t17 | weight | how heavy something is when held | say numbers in order one by one | a bigger amount than another | a smaller amount than another
+ITEM | t18 | clock | a bigger amount than another | a tool that tells what time it is | a smaller amount than another | exactly the same amount as
