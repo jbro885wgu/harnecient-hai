@@ -1,71 +1,90 @@
-# 28. Vocabulary grade tests: what "grade level" means for hai, the SAT-style pass rule, and the baseline report card (DESIGN, 2026-12-10)
+# 28. School for hai: grades, courses, unit quizzes, course tests and final exams (DESIGN v2, 2026-12-11)
 
-**DESIGN, except section 2 (OBS, measured today).** Labels: **OBS** (run or counted today), **DESIGN**, **OPEN** (the owner decides before anything is built), **NOT BUILT**.
+**Supersedes v1 (2026-12-10),** which gave ONE 40-item test per grade with no courses. The owner (2026-12-11): "it has to pass course tests and final exams, like a student in school with different classes." v1 was the wrong shape. Its baseline numbers (section 2) still stand.
 
-## 0. The owner's words (2026-12-10)
-> "i actually just want a report (and proof) of the 'sophistication / grade level' of the vocab. i wanted to create 'Tests' for each grade, where it has to do sat like standardized test to officially 'pass' a grade. maybe we design that first then show its report cards"
+**DESIGN, except section 2 (OBS, counted today).** Labels: **OBS**, **DESIGN**, **OPEN** (the owner decides before anything is built), **NOT BUILT**.
 
-So: (1) a grade level for hai's vocabulary, (2) one test per grade, SAT-style, with a pass mark, (3) report cards, after the design is agreed.
+## 0. Correcting the record (OBS)
+- The "grades" in the 2026-12-10 train-and-validate deck were **reply grades**: the 0 to 4 a person types with `/grade N` after hai answers. They say how good a reply was. They are NOT school grades, and nothing in that deck tested a curriculum.
+- v1 of this chapter called a single 40-item test per grade a "grade". That is not what was asked. v2 below is the school model.
 
-## 1. The honest frame (read this first; DESIGN)
-hai does not learn words by reading. It has **meanings written into it**: the shipped packs (`chat/data/packs/*.pdl`, DEFINE rows) and what a person teaches it (`/teach`, `/say`, the ask). It has **keywords** that trigger replies (`chat/data/concepts.pdl`), and a keyword is NOT a meaning.
+## 1. The school model (DESIGN)
+- **Grade N** (N = 1 to 12, or a pilot range; OPEN) is a year of school.
+- Each grade has **courses** (classes), e.g. Words, Science, Desktop (the LyfeDesk desktop, from the shipped lyfedesk pack).
+- Each course has **units**. A unit is one **lesson** (a short list of meanings, written as DEFINE rows) and one **unit quiz** (about 10 multiple-choice items on that lesson).
+- Each course ends with a **course test** (about 30 items drawn from the course's units, held out, not the same items as the quizzes).
+- Each grade ends with a **final exam** (about 60 items, cumulative across the grade's courses).
+- **Grade N is passed** when every course test and the final exam meet the pass mark. **Grade N+1 opens** only after grade N is passed (the gate). The **level** is the highest grade passed, with no gap below it.
+- The **report card** is the grade's record: every quiz, test and final, with the words missed.
 
-So a grade test cannot measure a child's reading. It measures two things and must say so on every report card:
-- **coverage:** does the bank hold a meaning for the test word? An unknown word is answered "I do not know", which counts as WRONG. hai never guesses.
-- **matching:** when it holds the meaning, does it pick the right option among the choices?
+## 2. The honest frame (DESIGN; keep on every report card)
+- hai does not learn words from reading. A lesson **loads** meanings into the bank (DEFINE rows, the same way the packs do). A quiz or test then checks whether the bank answers correctly.
+- So "passing a course" proves: the lesson was loaded, and the bank matches the test answers. It does NOT prove reading or general understanding.
+- An unknown word is answered "I do not know". That counts as WRONG. hai never guesses.
+- A stronger claim needs a **rephrasing test** (the test asks the same meaning in different words than the lesson). That is OPEN (decision E) and a later version.
 
-A "pass" therefore means "the bank holds and matches at least the pass mark of this grade's words". It proves the bank, not general intelligence. Section 6 (OPEN, item A) asks whether v0 is acceptable on that basis.
-
-## 2. The baseline card (OBS, counted 2026-12-10 from the repo files)
-| What | Count | Where / how counted |
+## 3. Baseline (OBS, counted 2026-12-10 from the repo files)
+| What | Count | Where |
 |---|---|---|
-| Distinct words with a meaning held | **31** | DEFINE rows of `packs/lyfedesk.pdl` (9) and `packs/physics.pdl` (22), distinct word column |
-| Built-in keywords (no meaning attached) | **24** | `concepts.pdl`, keyword column of the 5 CONCEPT rows |
-| Stopwords | 81 rows | `stopwords.pdl` |
-| Words taught in the live window's `main` session | **0 DEFINE rows, 7 TURN rows** | `window/state/chat.ledger` (read only); the `house` answer you saw came from the lyfedesk pack |
+| Distinct words with a meaning held | **31** (9 lyfedesk, 22 physics) | DEFINE rows of `chat/data/packs/lyfedesk.pdl` and `physics.pdl` |
+| Built-in keywords (no meaning) | **24** | `chat/data/concepts.pdl` |
+| Words taught in the live window's `main` session | 0 DEFINE rows | `window/state/chat.ledger` (read only) |
 
-**Proxy length bands for the 31 held words (DESIGN assumption, NOT a reference list):** letters 3-4: 3 words; 5-6: 11; 7-8: 8; 9-10: 8; 12: 1. Word length is a crude sophistication proxy. It is shown only because nothing better exists in the house yet (section 3).
+These 31 words are the seed of two courses already: **Desktop** (lyfedesk pack, 9 words) and **Science** (physics pack, 22 words). Neither has a grade yet: the house has no graded word list (section 6, decision B).
 
-**Expected result today, if a grade test were run now (DESIGN, not run):** hai would pass no grade above the first, because most grade words have no meaning in the bank. This is the point of the baseline: the report card will start low, and the pass rule decides what "passing" costs.
+## 4. Data layout (DESIGN; one authority per fact)
+```
+chat/curriculum/grade<N>/<course>/unit<k>.lesson.pdl   DEFINE rows (the lesson; loaded like a pack)
+chat/curriculum/grade<N>/<course>/unit<k>.quiz.pdl     items (question, four choices, no answer)
+chat/curriculum/grade<N>/<course>/unit<k>.quiz.key.pdl the answers (never read by the chat)
+chat/curriculum/grade<N>/<course>/test.pdl            course test items; test.key.pdl the answers
+chat/curriculum/grade<N>/final.pdl                    final exam items; final.key.pdl the answers
+```
+- **Progress is ledger rows, never a stored state file** (the no-ghost-data rule): `LESSON|grade|course|unit`, `QUIZ|grade|course|unit|score|set`, `TEST|grade|course|score|set`, `FINAL|grade|score|set`, `PASS|grade`. The report card is a replay of these rows.
+- A **gate row** says grade N+1 is open. It is written by a verb, after the final's PASS row, never by hand.
 
-## 3. Where the grade of a word comes from (OPEN, item B)
-The house has no graded word list (searched 2026-12-10: no Dale-Chall, frequency or lexile file; the grep hits were unrelated "grade" uses). Options:
+## 5. Pass marks and retakes (OPEN, decision C; proposed)
+- Unit quiz: 70%. Course test: 75%. Final exam: 75%.
+- A failed quiz or test can be retaken AFTER its lesson is loaded again. A retake uses the **alternate item set** (set A and set B), so no one memorises the same items. Every attempt is a row.
+- A course that is failed blocks the grade's PASS row until it is passed.
 
-| Option | What it is | Licence / cost | Recommendation |
-|---|---|---|---|
-| A. A published graded list (Dale-Chall, Common Core word lists) | a fixed grade per word | the published lists are copyrighted; check before copying the rows | not yet: licence check first |
-| B. Our own frequency list from public-domain books | count words per grade-band text (Project Gutenberg, public domain), rank, bands by rank | public domain input, reproducible, we own the output | **recommended** for a licence-clean reference; needs a corpus and an op |
-| C. Length proxy (section 2) | bands by letters | free, instant, weak | interim only, labelled "proxy" on every card |
+## 6. What the owner must decide (OPEN)
+- **A. Which grades and courses first?** Recommend a pilot: one grade, two courses (Desktop from the lyfedesk pack, Science from the physics pack), so the whole ladder runs end to end before any more grades are written.
+- **B. The grade reference for words.** Still needed: a graded list (our own, from public-domain text, or a licensed list after a licence check). Without it, courses are named by subject, not by a word grade. Until decided, no card says "grade 4 vocabulary".
+- **C. Pass marks and the retake rule.** Section 5 is the proposal.
+- **D. Who writes the lessons and items?** Recommend opencode drafts them from a fixed brief, a script checks each item against its key, and the owner reads every unit of the pilot before any run.
+- **E. Rephrasing.** Should the course tests ask the meanings in different words from the lessons (stronger claim, more to build), or the same words (v1, simpler)? Recommend the same words for the pilot, rephrasing in the next version, and the report card says which one it is.
 
-## 4. The grade tests (DESIGN, SAT-style but ours)
-- **Grades 1 to 12.** Each grade has a **fixed bank of 40 items** written by us (never SAT or other copyrighted questions). Items are frozen before any run and stored in a data file (`chat/tests/grade<N>.items.pdl`).
-- **Item types (v0):** (a) word to meaning, four choices: which option is the meaning of the word; (b) synonym, four choices: which option is closest in meaning. No sentence-completion in v0: hai cannot parse sentences yet.
-- **Distractors** are meanings of other words of the same grade, so a wrong choice is plausible and not silly.
-- **Answer key** lives in a separate file (`chat/tests/grade<N>.key.pdl`) that the chat never reads. The runner feeds hai the item text through `turn` only.
-- **Pass mark (OPEN, item C; proposed):** 30 of 40 (75%) correct for a grade. A **level** is the highest grade passed in order, with no gap below it (grade 3 is not a level if grade 2 failed).
-- **Report card per grade:** items, correct, wrong, "I do not know" (unknown), pass or fail, the list of missed words, and the proxy band of each missed word.
+## 7. Controls that make a pass mean something (DESIGN; each can fail)
+- **Floor:** a bank with no lessons loaded scores 0 on every quiz, test and final. Otherwise the runner is leaking answers.
+- **Ceiling:** a bank with every lesson loaded (and every key meaning) scores 100%. Otherwise the matcher is broken.
+- **Causality:** remove one unit's LESSON rows and that unit's quiz must fall. If it does not, the quiz is not testing the lesson.
+- **Key shuffle:** shift the key by one option and the score must fall.
+- **Leak check:** the chat's ledger and its curriculum files must not contain the key text.
+- **Regeneration:** delete the report card's derived files and replay the ledger: the same report must come back byte for byte.
 
-## 5. Controls that make a pass or fail mean something (DESIGN; each can fail)
-- **Floor:** an empty bank (no packs loaded) must score 0 on every grade. If not, the runner is cheating.
-- **Ceiling:** a bank holding every key meaning must score 100%. If not, the matcher is broken.
-- **Key shuffle:** with the key shifted by one option, the score must fall. If it does not, the runner ignores the answers.
-- **Leak check:** the chat's ledger must not contain the key file's text. A grep check.
-- **Sabotage of the matcher:** a mutant that answers the first option always must fail the grade it should fail.
+## 8. Report card (DESIGN; the format the owner sees)
+```
+GRADE 1  (pilot)                                     status: IN PROGRESS
+  COURSE Desktop
+    unit 1  lesson loaded   quiz 8/10   PASS (70%)   missed: lantern (I do not know)
+    unit 2  lesson loaded   quiz 6/10   FAIL         retake pending (set B)
+    course test             NOT TAKEN
+  COURSE Science  ...
+  FINAL EXAM                                         NOT TAKEN (gate: grade 1 not passed)
+  Note: pass shows the lesson was loaded and matched. It does not show reading (section 2).
+```
+Every line comes from a ledger row. Nothing is typed by hand.
 
-## 6. Decisions for you (OPEN)
-- **A. What does a pass mean in v0?** (i) bank coverage and matching only, as designed above; or (ii) also a rephrasing test (a taught word asked a different way must still be answered), which is a bigger build. Recommend (i) now, (ii) next.
-- **B. Which grade reference?** Recommend option B in section 3: our own list from public-domain text, reproducible. Option C only as a labelled interim.
-- **C. Pass mark and level rule:** recommend 75% per grade and "highest grade passed in order".
-- **D. Who writes the 40 items per grade?** Recommend opencode drafts them from a fixed brief and a hand-value key we check by script; you read the items for grades 1 to 3 before any run.
+## 9. Steps after the owner decides (DESIGN; nothing done)
+1. Decide A to E. Write the chosen grade and courses into section 1 as the pilot.
+2. Build the replay and the report card for the pilot (ops, from the ledger rows of section 4). Case: floor, ceiling, causality, key shuffle, leak check, regeneration (section 7).
+3. Draft the pilot's lessons and items (decision D), read them, then run the case.
+4. Run the pilot end to end: lessons, quizzes, course tests, final, gate. Publish its report card with OBS numbers only.
+5. Only then add more grades.
 
-## 7. Steps after you decide (DESIGN; nothing done)
-1. Build the reference (B) or take the proxy (C) as stated; write it into the chapter.
-2. Pilot grades 1 to 3 only: 40 items each, judged by script, read by you.
-3. Case `hai_grade_tests`: floor, ceiling, key shuffle, leak check, one sabotage. Then the first report cards (grades 1 to 3), with OBS numbers only.
-4. Grades 4 to 12 after the pilot is accepted.
-
-## 8. External references
+## 10. External references
 - hai code: `ops/hai_chat_core.c` (replay, DEFINE, unknown-word ask), `chat/data/packs/` (the meanings), `chat/data/concepts.pdl` (keywords).
-- The bug that shapes item (d) of section 1: a question typed while hai waits for a meaning is stored as the meaning (`cases/hai_train_validate.pdl`, one red check, commit `bc2851d`). A grade test must not run until that rule is decided, because a test answer could be stored as a meaning.
-- Earlier proof of the same kind: `book/22-teaching-hai-the-levers-2026-11-23.md`.
-- Report of today's train and validate proof: XO `32.Dec/dec-10/1.hai-train-validate-proof-report.md`.
+- The bug that must be decided before any test runs: a question typed while hai waits for a meaning is stored as the meaning (`cases/hai_train_validate.pdl`, one red check, commit `bc2851d`). A lesson or quiz answer must not be stored as a meaning.
+- The reply grade (0 to 4) is a different thing: `hai_chat grade`, see `book/22-teaching-hai-the-levers-2026-11-23.md`.
+- The deck that caused the mix-up: XO `32.Dec/dec-10/1.hai-train-validate-proof-en-voice-ja-subs.mp4` and its report.
