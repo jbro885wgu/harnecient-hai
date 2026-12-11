@@ -17,6 +17,13 @@
 - **Grade N is passed** when every course test and the final exam meet the pass mark. **Grade N+1 opens** only after grade N is passed (the gate). The **level** is the highest grade passed, with no gap below it.
 - The **report card** is the grade's record: every quiz, test and final, with the words missed.
 
+## 1b. The ladder: grade school to college (owner 2026-12-11, DESIGN, OPEN)
+- The school runs as levels: **grade 1 to grade 6**, then **college 1 to college 4**. Each level is a grade folder (`chat/curriculum/<level>/`), and each level has its own courses, its own final, and its own gate to the next level. The op already takes any level name, so no code change is needed for the ladder.
+- Courses are NOT only academic. The owner's examples: **Lunch/Recess, PE**, and the rest of a school day (reading, math, art, music, library, and so on). A non-academic course is a course like any other: units, quizzes, a test, and a share of the level's final.
+- A course may be bigger than the pilot's 3 units of 3 words. The pilot is small on purpose; a level's real courses will have more units and more words, so quizzes can have about 10 items and one miss no longer fails a quiz (book 28 section 5 marks as a later change).
+- **Where the words come from (OPEN, decision F):** the packs hold only physics and LyfeDesk words. A course like PE or Lunch/Recess has no pack yet, so its meanings must come from a source the owner approves (the owner's own words, a reviewed list, or a pack the owner writes). Nothing is invented into a meaning file without that approval, because the verbatim rule is what keeps a pass honest.
+- **Level and course list (OPEN, decision G):** which courses each level has. Proposal: grades 1 to 6 with the same core (Reading, Math, Science, Desktop) plus PE and Lunch/Recess; college with the core courses plus electives. The owner writes the list; the draft follows it.
+
 ## 2. The honest frame (DESIGN; keep on every report card)
 - hai does not learn words from reading. A lesson **loads** meanings into the bank (DEFINE rows, the same way the packs do). A quiz or test then checks whether the bank answers correctly.
 - So "passing a course" proves: the lesson was loaded, and the bank matches the test answers. It does NOT prove reading or general understanding.
