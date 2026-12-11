@@ -1,0 +1,7 @@
+# grade1 Math unit1 .
+DEFINE | addend | a number you add to another number
+DEFINE | sum | the answer when you add two numbers
+DEFINE | count | say numbers in order one by one
+DEFINE | more | a bigger amount than another
+DEFINE | less | a smaller amount than another
+DEFINE | equal | exactly the same amount as

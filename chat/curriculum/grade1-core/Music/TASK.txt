@@ -1,0 +1,4 @@
+Task: write four plain text files for a US grade-1 school course named Music. Write ONLY these files in this folder: course.pdl, unit1.lesson.pdl, unit2.lesson.pdl, unit3.lesson.pdl. No markdown, no code fences, no other files.
+course.pdl: one line exactly like: COURSE | Music | one plain sentence saying what the course is.
+unitN.lesson.pdl (N = 1, 2, 3): first line a comment: # grade1 Music unitN . Then exactly 6 lines, each exactly like: DEFINE | term | meaning
+Rules: term = one or two lowercase words a grade-1 class really uses in Music (for example: beat, rhythm, melody, tempo). meaning = ONE plain sentence, at most 25 words, for a 6-year-old. Never use the character | inside a meaning. No term may repeat across the three units. Use the usual US grade-1 Music curriculum.
