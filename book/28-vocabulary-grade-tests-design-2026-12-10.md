@@ -24,6 +24,13 @@
 - **Where the words come from (OPEN, decision F):** the packs hold only physics and LyfeDesk words. A course like PE or Lunch/Recess has no pack yet, so its meanings must come from a source the owner approves (the owner's own words, a reviewed list, or a pack the owner writes). Nothing is invented into a meaning file without that approval, because the verbatim rule is what keeps a pass honest.
 - **Level and course list (OPEN, decision G):** which courses each level has. Proposal: grades 1 to 6 with the same core (Reading, Math, Science, Desktop) plus PE and Lunch/Recess; college with the core courses plus electives. The owner writes the list; the draft follows it.
 
+## 1c. A course for driving the house (owner 2026-12-11, DESIGN, OPEN)
+- The owner's idea: "driving the house" is the agent's **hand**. Its body is a rmmc-type simulation, which we train it in. It is a **lifelong** course: it never finishes, like every agent's.
+- It is NOT a vocabulary course. A quiz of meanings cannot test a hand, so its tests are **harness runs**: the rmmc cases (see AGENTS.md "rmmc" route: `rmmc_verbs`, `rmmc_tutorial`, `rmmc_guns`, `rmmc_fire`) and the relay-driven checks. A pass is a ledger row written by the run, not a typed score.
+- **No final and no graduation.** Lifelong means skill tiers that a run can earn and lose (a skill that stops passing drops a tier), never a PASS row that closes the course. The gate of section 1 does not apply.
+- Same house rules as the rest: a model describes a result in one fixed line and never sets a number; the harness verdict is the authority.
+- OPEN, decision H: which first skills form the course (the tutorial moves on the island are the natural start). OPEN, decision I: which harness cases count as its tests, and how many runs make a tier. The rmmc roadmap is the reference: `HQ-IQ-BOOK/16.game/RMMC-TUTORIAL-FIRST-PERSON-DRIVE-HANDOFF-AND-ROADMAP-2026-11-26.md`.
+
 ## 2. The honest frame (DESIGN; keep on every report card)
 - hai does not learn words from reading. A lesson **loads** meanings into the bank (DEFINE rows, the same way the packs do). A quiz or test then checks whether the bank answers correctly.
 - So "passing a course" proves: the lesson was loaded, and the bank matches the test answers. It does NOT prove reading or general understanding.
