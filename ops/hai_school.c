@@ -1,5 +1,6 @@
 /* hai_school - run a school grade over hai's append-only ledger.
  *   hai_school lesson <datadir> <curr> <ledger> <gradeN> <Course> <unitK>
+ *   hai_school lesson <datadir> <curr> <ledger> <gradeN> <Course> <unitK>
  *   hai_school quiz   <datadir> <curr> <ledger> <gradeN> <Course> <unitK>
  *   hai_school test   <datadir> <curr> <ledger> <gradeN> <Course>
  *   hai_school final  <datadir> <curr> <ledger> <gradeN>
@@ -15,7 +16,7 @@
  *   FINAL grade c/t P% PASS|FAIL ; PASSED grade | NOT PASSED grade | already loaded ;
  *   report adds status: PASSED | status: NOT PASSED. Errors: one line on stderr.
  * Pass marks: unit quiz 70, course test 75, final 75 (pass when correct*100 >= mark*total); percent integer.
- * Exit: 0 ok, 2 usage or missing file, 3 write failed, 4 prerequisite missing, 6 gate not passed.
+ * Exit: 0 ok, 2 usage or missing file, 3 write failed, 4 prerequisite missing, 6 gate not passed, 7 the lesson would overflow the chat bank (HAI_TAUGHT_MAX; nothing written).
  * Build: gcc -std=gnu11 -Wall -Wextra -O2 -I. -o hai_school ops/hai_school.c ops/hai_chat_core.c */
 #include <stdio.h>
 #include <stdlib.h>
@@ -252,6 +253,28 @@ static int grade_paths(const char *curr, const char *grade, char *grade_path, ch
 }
 static int bad_atom(const char *s) { return !s || !*s || strchr(s, '|') || strchr(s, '\n') || strchr(s, '\r'); }
 
+/* distinct taught words the bank would hold after this lesson: the ledger's DEFINE words plus the new lesson's words.
+ * Counting stops at HAI_TAUGHT_MAX + 1 (enough to refuse). The engine keeps one entry per word, so duplicates count once. */
+static int words_after(const char *ledger, const define_t *defs, int nd) {
+    static char seen[HAI_TAUGHT_MAX + 1][64]; int n = 0;
+    #define ADD_WORD(W) do { int hit_ = 0; for (int q_ = 0; q_ < n; q_++) if (!strncmp(seen[q_], (W), 63)) { hit_ = 1; break; } if (!hit_ && n <= HAI_TAUGHT_MAX) { snprintf(seen[n], sizeof seen[n], "%.63s", (W)); n++; } } while (0)
+    FILE *fp = fopen(ledger, "r");
+    if (fp) {
+        char buf[PLEN];
+        while (fgets(buf, sizeof buf, fp)) {
+            buf[strcspn(buf, "\r\n")] = 0;
+            if (strncmp(buf, "DEFINE|", 7)) continue;
+            char *f[5]; char work[PLEN]; snprintf(work, sizeof work, "%s", buf);
+            /* DEFINE|ts|word|meaning|lesson: the word is field 2 (field 1 is the timestamp) */
+            if (split_sep(work, f, 5, "|") >= 3) ADD_WORD(f[2]);
+        }
+        fclose(fp);
+    }
+    for (int i = 0; i < nd; i++) { char w[128]; clean(w, sizeof w, defs[i].word); ADD_WORD(w); }
+    #undef ADD_WORD
+    return n;
+}
+
 /* lesson: load a unit's DEFINE rows into hai plus a LESSON marker, unless this unit was already loaded. */
 static int verb_lesson(const char *datadir, const char *curr, const char *ledger, const char *grade, const char *course, const char *unit) {
     (void)datadir;
@@ -262,7 +285,8 @@ static int verb_lesson(const char *datadir, const char *curr, const char *ledger
     if (find_lesson(L, grade, course, unit) >= 0) { printf("already loaded\n"); free(L); return 0; }
     free(L);
     define_t *defs = calloc(MAXN, sizeof *defs); if (!defs) return fail(2, "out of memory");
-    int nd = 0; if (load_define(lesson_path, defs, MAXN, &nd)) { free(defs); return fail(2, "cannot read lesson file"); }
+    int nd = 0; if (load_define(lesson_path, defs, MAXN, &nd)) { free(defs); return fail(2, "cannot read lesson file (a lesson holds at most 256 terms, and a unit must be readable)"); }
+    if (words_after(ledger, defs, nd) > HAI_TAUGHT_MAX) { free(defs); return fail(7, "the bank would hold more than 512 words (the chat keeps at most HAI_TAUGHT_MAX); split the grade before loading this lesson"); }
     long ts = (long)time(NULL); int ok = 1;
     for (int i = 0; i < nd && ok; i++) { char w[128], m[512]; clean(w, sizeof w, defs[i].word); clean(m, sizeof m, defs[i].meaning); ok = append_row(ledger, "DEFINE|%ld|%s|%s|lesson\n", ts, w, m); }
     if (ok) ok = append_row(ledger, "LESSON|%ld|%s|%s|%s\n", ts, grade, course, unit);
