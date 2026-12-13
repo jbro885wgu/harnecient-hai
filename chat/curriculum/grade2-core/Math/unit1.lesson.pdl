@@ -1,0 +1,7 @@
+# grade2 Math unit1
+DEFINE | add | Put two groups together to find how many there are in all.
+DEFINE | subtract | Take away from a group to find how many are left.
+DEFINE | plus | A sign that tells you to add two numbers together.
+DEFINE | total | The whole amount when you put groups together.
+DEFINE | array | Rows and columns of objects that show groups.
+DEFINE | even | A number you can split into pairs with none left over.

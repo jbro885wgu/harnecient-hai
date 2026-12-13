@@ -1,0 +1,7 @@
+# grade2 Music unit2
+DEFINE | quarter note | A note that gets one count in four-four time.
+DEFINE | half note | A note that gets two counts in four-four time.
+DEFINE | whole note | A note that gets four counts in four-four time.
+DEFINE | eighth note | A note that gets half a count in four-four time.
+DEFINE | time signature | The numbers at the start that show counts per measure.
+DEFINE | composer | A person who writes music for others to play.

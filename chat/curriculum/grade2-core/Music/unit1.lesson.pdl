@@ -1,0 +1,7 @@
+# grade2 Music unit1
+DEFINE | note head | The round part of a note on the staff.
+DEFINE | sharp | A sign that makes a note a little higher.
+DEFINE | staff | Five lines and four spaces where notes sit.
+DEFINE | measure | A chunk of music between two bar lines.
+DEFINE | bar line | A line that separates one measure from the next.
+DEFINE | treble clef | The sign at the start of the staff.
