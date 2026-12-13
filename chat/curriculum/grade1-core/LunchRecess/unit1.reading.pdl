@@ -1,0 +1,4 @@
+# grade1-core LunchRecess unit 1 reading (passage LOOKUP, not comprehension). GENERATED 2026-12-13 by a script (not a model): set A.
+PASSAGE | p1 | Here is the lunch. The tray is in it. The lunchbox is on it too.
+RQ | r1 | Which of these words is in the passage? | milk | lunch | napkin | cafeteria
+RQ | r2 | Which of these words is in the passage? | milk | napkin | cafeteria | tray

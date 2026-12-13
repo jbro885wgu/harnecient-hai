@@ -1,0 +1,4 @@
+# grade1-core Art unit 1 reading (passage LOOKUP, not comprehension). GENERATED 2026-12-13 by a script (not a model): set B.
+PASSAGE | p1 | Here is the color. The primary color is in it. The pattern is on it too.
+RQ | r1 | Which of these words is in the passage? | color | line | shape | texture
+RQ | r2 | Which of these words is in the passage? | line | shape | primary color | texture

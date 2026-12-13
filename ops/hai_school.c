@@ -42,7 +42,9 @@ typedef struct { char grade[64], course[256], unit[64]; } lesson_t;
 typedef struct { char grade[64], course[256], unit[64]; int correct, total; long order; int attempts; } quiz_t;
 typedef struct { char grade[64], course[256]; int correct, total; long order; int attempts; } test_t;
 typedef struct { char grade[64]; int correct, total; long order; } final_t;
-typedef struct { lesson_t lesson[MAXN]; int nl; quiz_t quiz[MAXN]; int nq; test_t test[MAXN]; int nt; final_t fin[MAXN]; int nf; long seq; } ledger_t;
+/* 2026-12-13 reading check (book 29): a READ row is a passage LOOKUP, not comprehension. It never changes the gate. */
+typedef struct { char grade[64], course[256], unit[64]; int correct, total; long order; int attempts; } read_t;
+typedef struct { lesson_t lesson[MAXN]; int nl; quiz_t quiz[MAXN]; int nq; test_t test[MAXN]; int nt; final_t fin[MAXN]; int nf; long seq; read_t reads[MAXN]; int nrd; } ledger_t;
 
 static int fail(int code, const char *msg) { fprintf(stderr, "hai_school: %s\n", msg); return code; }
 static void cp(char *d, size_t cap, const char *s) { snprintf(d, cap, "%s", s ? s : ""); }
@@ -95,6 +97,10 @@ static const final_t *find_final(const ledger_t *L, const char *g) {
     for (int i = 0; i < L->nf; i++) if (!strcmp(L->fin[i].grade, g)) return &L->fin[i];
     return NULL;
 }
+static const read_t *find_read(const ledger_t *L, const char *g, const char *c, const char *u) {
+    for (int i = 0; i < L->nrd; i++) if (!strcmp(L->reads[i].grade, g) && !strcmp(L->reads[i].course, c) && !strcmp(L->reads[i].unit, u)) return &L->reads[i];
+    return NULL;
+}
 static void scan_ledger(const char *ledger, ledger_t *L) {
     FILE *fp = fopen(ledger, "r"); if (!fp) return;
     char buf[PLEN];
@@ -114,6 +120,10 @@ static void scan_ledger(const char *ledger, ledger_t *L) {
             int k = -1; for (int i = 0; i < L->nt; i++) if (!strcmp(L->test[i].grade, f[2]) && !strcmp(L->test[i].course, f[3])) k = i;
             if (k < 0 && L->nt < MAXN) { k = L->nt++; test_t *x = &L->test[k]; cp(x->grade, sizeof x->grade, f[2]); cp(x->course, sizeof x->course, f[3]); }
             if (k >= 0) { L->test[k].correct = atoi(f[4]); L->test[k].total = atoi(f[5]); L->test[k].order = ord; L->test[k].attempts++; }
+        } else if (!strcmp(f[0], "READ") && nf >= 7) {
+            int k = -1; for (int i = 0; i < L->nrd; i++) if (!strcmp(L->reads[i].grade, f[2]) && !strcmp(L->reads[i].course, f[3]) && !strcmp(L->reads[i].unit, f[4])) k = i;
+            if (k < 0 && L->nrd < MAXN) { k = L->nrd++; read_t *x = &L->reads[k]; cp(x->grade, sizeof x->grade, f[2]); cp(x->course, sizeof x->course, f[3]); cp(x->unit, sizeof x->unit, f[4]); }
+            if (k >= 0) { L->reads[k].correct = atoi(f[5]); L->reads[k].total = atoi(f[6]); L->reads[k].order = ord; L->reads[k].attempts++; }
         } else if (!strcmp(f[0], "FINAL") && nf >= 5) {
             int k = -1; for (int i = 0; i < L->nf; i++) if (!strcmp(L->fin[i].grade, f[2])) k = i;
             if (k < 0 && L->nf < MAXN) { k = L->nf++; final_t *x = &L->fin[k]; cp(x->grade, sizeof x->grade, f[2]); }
@@ -319,6 +329,92 @@ static int verb_quiz(const char *datadir, const char *curr, const char *ledger, 
     print_quiz(grade, course, unit, correct, total); return 0;
 }
 
+/* 2026-12-13 reading check (book 29, owner accepted R1-R4): the unit's reading file has ONE PASSAGE row and RQ rows (question and four option words).
+ * The READER picks the one option that is a whole word of the passage. If no option, or more than one, is in the passage it ABSTAINS (counted wrong).
+ * This is passage LOOKUP, not comprehension: the card says so. A READ row never changes the gate. */
+static int is_letter(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); }
+static int same_word(const char *a, const char *b, size_t n) {
+    for (size_t i = 0; i < n; i++) { char x = a[i], y = b[i]; if (x >= 'A' && x <= 'Z') x += 32; if (y >= 'A' && y <= 'Z') y += 32; if (x != y) return 0; }
+    return 1;
+}
+/* an option may be a phrase ("primary color"): its words must appear in the passage as consecutive whole words */
+static int phrase_in(const char *passage, const char *opt) {
+    for (const char *s = passage; *s; s++) {
+        if (!is_letter(*s) || (s > passage && is_letter(s[-1]))) continue;
+        const char *q = s, *o = opt; int ok = 1, any = 0;
+        for (;;) {
+            while (*o && !is_letter(*o)) o++;
+            if (!*o) break;
+            const char *ob = o; while (*o && is_letter(*o)) o++; size_t ol = (size_t)(o - ob); any = 1;
+            while (*q && !is_letter(*q)) q++;
+            const char *qb = q; while (*q && is_letter(*q)) q++;
+            if ((size_t)(q - qb) != ol || !same_word(qb, ob, ol)) { ok = 0; break; }
+        }
+        if (ok && any) return 1;
+    }
+    return 0;
+}
+static int reader_pick(const char *passage, const item_t *it) {
+    int hit = -1, nh = 0;
+    for (int j = 0; j < 4; j++) if (it->opt[j][0] && phrase_in(passage, it->opt[j])) { hit = j; nh++; }
+    return nh == 1 ? hit : -1;
+}
+static int read_passage(const char *path, char *out, size_t n) {
+    FILE *fp = fopen(path, "r"); if (!fp) return 2;
+    char buf[PLEN]; int found = 0; out[0] = 0;
+    while (fgets(buf, sizeof buf, fp)) {
+        buf[strcspn(buf, "\r\n")] = 0;
+        char *t = trim(buf); if (!*t || *t == '#') continue;
+        char *f[4]; int nf = split_row(t, f, 4); if (!nf || strcmp(f[0], "PASSAGE")) continue;
+        if (nf < 3) { fclose(fp); return 2; }
+        cp(out, n, f[2]); found = 1;
+    }
+    fclose(fp); return found ? 0 : 2;
+}
+static int read_rq(const char *path, item_t *items, int max, int *n) {
+    FILE *fp = fopen(path, "r"); if (!fp) return 2;
+    char buf[PLEN]; *n = 0;
+    while (fgets(buf, sizeof buf, fp)) {
+        buf[strcspn(buf, "\r\n")] = 0;
+        char *t = trim(buf); if (!*t || *t == '#') continue;
+        char *f[8]; int nf = split_row(t, f, 8); if (!nf || strcmp(f[0], "RQ")) continue;
+        if (nf < 7 || *n >= max) { fclose(fp); return 2; }
+        item_t *it = &items[(*n)++]; cp(it->id, sizeof it->id, f[1]); cp(it->word, sizeof it->word, f[2]);
+        for (int j = 0; j < 4; j++) cp(it->opt[j], sizeof it->opt[j], f[3 + j]);
+    }
+    fclose(fp); return 0;
+}
+static int read_ok(const read_t *r) { return passes(r->correct, r->total, QUIZ_MARK); }
+static void print_read(const char *g, const char *c, const char *u, int correct, int total) { printf("READ %s %s %s %d/%d %d%% %s (passage lookup)\n", g, c, u, correct, total, percent(correct, total), passes(correct, total, QUIZ_MARK) ? "PASS" : "FAIL"); }
+/* read: a passage lookup check; set A on the first attempt, set B on the next (same retake rule as the quiz); a passed check refuses a retake (exit 8). */
+static int verb_read(const char *datadir, const char *curr, const char *ledger, const char *grade, const char *course, const char *unit) {
+    (void)datadir;
+    char grade_path[PLEN], course_path[PLEN]; if (!grade_paths(curr, grade, grade_path, course_path, course)) return fail(2, "path too long");
+    ledger_t *L = read_ledger(ledger); if (!L) return fail(2, "out of memory");
+    int have = find_lesson(L, grade, course, unit) >= 0;
+    const read_t *prev = find_read(L, grade, course, unit);
+    int attempts = prev ? prev->attempts : 0, passed = prev ? read_ok(prev) : 0; free(L);
+    if (!have) return fail(4, "lesson not loaded");
+    if (passed) return fail(8, "this reading check already passed: no retake needed");
+    const char *set = retake_set(attempts);
+    char itemfile[PLEN], keyfile[PLEN];
+    if (pf(itemfile, sizeof itemfile, "%s/%s.reading%s.pdl", course_path, unit, set_suffix(set)) || pf(keyfile, sizeof keyfile, "%s/%s.reading.key%s.pdl", course_path, unit, set_suffix(set))) return fail(2, "path too long");
+    char passage[1024];
+    if (read_passage(itemfile, passage, sizeof passage)) return fail(2, "missing or bad reading passage");
+    item_t *items = calloc(MAXN, sizeof *items); skey_t *keys = calloc(MAXN, sizeof *keys);
+    if (!items || !keys) { free(items); free(keys); return fail(2, "out of memory"); }
+    int ni = 0, nk = 0, correct = 0, rc = 0;
+    if (read_rq(itemfile, items, MAXN, &ni) || read_keys(keyfile, keys, MAXN, &nk) || ni == 0) rc = fail(2, "missing or bad reading file");
+    for (int i = 0; !rc && i < ni; i++) {
+        const skey_t *k = find_key(keys, nk, items[i].id);
+        if (!k || k->letter[0] < 'A' || k->letter[0] > 'D') { rc = fail(2, "a reading question has no valid key"); break; }
+        int pick = reader_pick(passage, &items[i]); if (pick >= 0 && 'A' + pick == k->letter[0]) correct++;
+    }
+    if (!rc && !append_row(ledger, "READ|%ld|%s|%s|%s|%d|%d|%s\n", (long)time(NULL), grade, course, unit, correct, ni, set)) rc = fail(3, "write failed");
+    if (!rc) { if (attempts) printf("attempt %d, set %s\n", attempts + 1, set); print_read(grade, course, unit, correct, ni); }
+    free(items); free(keys); return rc;
+}
+
 /* test: needs every unit's LESSON; score test.pdl against test.key.pdl; append TEST; pass mark 75; FAIL is still exit 0. */
 static int verb_test(const char *datadir, const char *curr, const char *ledger, const char *grade, const char *course) {
     char grade_path[PLEN], course_path[PLEN]; if (!grade_paths(curr, grade, grade_path, course_path, course)) return fail(2, "path too long");
@@ -397,6 +493,9 @@ static int verb_card(const char *datadir, const char *curr, const char *ledger, 
             printf("    %s  lesson %s  ", units[ui], find_lesson(L, grade, courses[ci], units[ui]) >= 0 ? "loaded" : "not loaded");
             if (!q) printf("quiz NOT TAKEN\n");
             else printf("quiz %d/%d %d%% %s  attempts %d\n", q->correct, q->total, percent(q->correct, q->total), quiz_ok(q) ? "PASS" : "FAIL", q->attempts);
+            const read_t *rd = find_read(L, grade, courses[ci], units[ui]);
+            if (!rd) printf("      reading NOT TAKEN (passage lookup, not comprehension)\n");
+            else printf("      reading %d/%d %d%% %s  attempts %d (passage lookup, not comprehension; does not gate)\n", rd->correct, rd->total, percent(rd->correct, rd->total), read_ok(rd) ? "PASS" : "FAIL", rd->attempts);
         }
         const test_t *t = find_test(L, grade, courses[ci]);
         if (!t) printf("    course test NOT TAKEN\n");
@@ -409,14 +508,16 @@ static int verb_card(const char *datadir, const char *curr, const char *ledger, 
     free(L); return 0;
 }
 
-static const char *USAGE = "usage: hai_school lesson|quiz <datadir> <curr> <ledger> <gradeN> <Course> <unitK> | test <datadir> <curr> <ledger> <gradeN> <Course> | final|gate|report|card <datadir> <curr> <ledger> <gradeN>";
+static const char *USAGE = "usage: hai_school lesson|quiz|read <datadir> <curr> <ledger> <gradeN> <Course> <unitK> | test <datadir> <curr> <ledger> <gradeN> <Course> | final|gate|report|card <datadir> <curr> <ledger> <gradeN>";
 int main(int argc, char **argv) {
     if (argc < 2) return fail(2, USAGE);
     const char *v = argv[1];
-    if (!strcmp(v, "lesson") || !strcmp(v, "quiz")) {
+    if (!strcmp(v, "lesson") || !strcmp(v, "quiz") || !strcmp(v, "read")) {
         if (argc != 8) return fail(2, USAGE);
         if (bad_atom(argv[5]) || bad_atom(argv[6]) || bad_atom(argv[7])) return fail(2, "bad grade, course or unit");
-        return !strcmp(v, "lesson") ? verb_lesson(argv[2], argv[3], argv[4], argv[5], argv[6], argv[7]) : verb_quiz(argv[2], argv[3], argv[4], argv[5], argv[6], argv[7]);
+        if (!strcmp(v, "lesson")) return verb_lesson(argv[2], argv[3], argv[4], argv[5], argv[6], argv[7]);
+        if (!strcmp(v, "read")) return verb_read(argv[2], argv[3], argv[4], argv[5], argv[6], argv[7]);
+        return verb_quiz(argv[2], argv[3], argv[4], argv[5], argv[6], argv[7]);
     }
     if (!strcmp(v, "test")) { if (argc != 7) return fail(2, USAGE); if (bad_atom(argv[5]) || bad_atom(argv[6])) return fail(2, "bad grade or course"); return verb_test(argv[2], argv[3], argv[4], argv[5], argv[6]); }
     if (!strcmp(v, "final") || !strcmp(v, "gate") || !strcmp(v, "report") || !strcmp(v, "card")) {

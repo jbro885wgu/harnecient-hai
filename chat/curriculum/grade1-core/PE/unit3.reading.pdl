@@ -1,0 +1,4 @@
+# grade1-core PE unit 3 reading (passage LOOKUP, not comprehension). GENERATED 2026-12-13 by a script (not a model): set A.
+PASSAGE | p1 | Here is the crawl. The gallop is in it. The leap is on it too.
+RQ | r1 | Which of these words is in the passage? | coordinate | crawl | personal space | safe
+RQ | r2 | Which of these words is in the passage? | coordinate | personal space | safe | gallop

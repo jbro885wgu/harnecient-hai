@@ -1,0 +1,4 @@
+# grade1-core SocialStudies unit 3 reading (passage LOOKUP, not comprehension). GENERATED 2026-12-13 by a script (not a model): set B.
+PASSAGE | p1 | Here is the vote. The flag is in it. The citizen is on it too.
+RQ | r1 | Which of these words is in the passage? | vote | job | need | want
+RQ | r2 | Which of these words is in the passage? | job | need | flag | want

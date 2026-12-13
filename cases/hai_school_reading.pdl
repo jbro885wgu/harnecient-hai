@@ -1,0 +1,37 @@
+# hai_school_reading (2026-12-13, book 29): the reading check is PASSAGE LOOKUP. The reader picks the one option whose words are in the passage; zero or two matches = abstain (wrong).
+# Hand values (Art unit 1, the real items, written before the run): set A with its key rotated (r1 = C, but the passage option is B): attempt 1 = 1/2 50% FAIL; attempt 2 on set B (the generated file, key A and C) = 2/2 100% PASS; attempt 3 refused (exit 8).
+# Control: the passage without the key word ("line" becomes "lines"): the reader abstains on r1, so the score is 1/2 (abstain counts wrong) and the case must see it.
+RESULTS | ../results/hai_school_reading.txt
+ENV | LC_ALL | C
+
+CASE    | school-reading
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/hai_school | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_school.c | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat_core.c
+EXPECT_EXIT | 0 | builds-from-source
+RUN | /bin/mkdir | -p | curr/grade1-core/Art | abstain/grade1-core/Art
+WRITE | curr/grade1-core/Art/unit1.lesson.pdl | # grade1 Art unit1\nDEFINE | line | a mark made by a pencil\nDEFINE | shape | a closed line like a circle\nDEFINE | color | what you see when light shines on something\nDEFINE | primary color | red, yellow or blue, you cannot mix them\nDEFINE | texture | how something feels when you touch it\nDEFINE | pattern | a design that repeats
+WRITE | curr/grade1-core/Art/unit1.reading.pdl | PASSAGE | p1 | Here is the line. The shape is in it. The texture is on it too.\nRQ | r1 | Which of these words is in the passage? | color | line | primary color | pattern\nRQ | r2 | Which of these words is in the passage? | color | primary color | pattern | shape
+WRITE | curr/grade1-core/Art/unit1.reading.key.pdl | KEY | r1 | C\nKEY | r2 | D
+WRITE | curr/grade1-core/Art/unit1.reading.B.pdl | PASSAGE | p1 | Here is the color. The primary color is in it. The pattern is on it too.\nRQ | r1 | Which of these words is in the passage? | color | line | shape | texture\nRQ | r2 | Which of these words is in the passage? | line | shape | primary color | texture
+WRITE | curr/grade1-core/Art/unit1.reading.key.B.pdl | KEY | r1 | A\nKEY | r2 | C
+WRITE | abstain/grade1-core/Art/unit1.lesson.pdl | # grade1 Art unit1\nDEFINE | line | a mark made by a pencil\nDEFINE | shape | a closed line like a circle\nDEFINE | color | what you see when light shines on something\nDEFINE | primary color | red, yellow or blue, you cannot mix them\nDEFINE | texture | how something feels when you touch it\nDEFINE | pattern | a design that repeats
+WRITE | abstain/grade1-core/Art/unit1.reading.pdl | PASSAGE | p1 | Here is the lines. The shape is in it. The texture is on it too.\nRQ | r1 | Which of these words is in the passage? | color | line | primary color | pattern\nRQ | r2 | Which of these words is in the passage? | color | primary color | pattern | shape
+WRITE | abstain/grade1-core/Art/unit1.reading.key.pdl | KEY | r1 | B\nKEY | r2 | D
+
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/curr | $T/l.ledger | grade1-core | Art | unit1
+EXPECT_EXIT | 0 | lesson-loaded
+RUN | $T/hai_school | read | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/curr | $T/l.ledger | grade1-core | Art | unit1
+EXPECT_EXIT | 0 | attempt-1-runs
+EXPECT_OUT | READ grade1-core Art unit1 1/2 50% FAIL | attempt-1-is-a-fail-at-one-of-two
+RUN | $T/hai_school | read | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/curr | $T/l.ledger | grade1-core | Art | unit1
+EXPECT_EXIT | 0 | attempt-2-runs
+EXPECT_OUT | attempt 2, set B | attempt-2-uses-set-B
+EXPECT_OUT | READ grade1-core Art unit1 2/2 100% PASS | attempt-2-passes
+RUN | $T/hai_school | read | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/curr | $T/l.ledger | grade1-core | Art | unit1
+EXPECT_EXIT | 8 | attempt-3-refused-after-pass
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/abstain | $T/a.ledger | grade1-core | Art | unit1
+EXPECT_EXIT | 0 | control-lesson
+RUN | $T/hai_school | read | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/abstain | $T/a.ledger | grade1-core | Art | unit1
+EXPECT_OUT | READ grade1-core Art unit1 1/2 50% FAIL | control-abstain-counts-as-wrong
+CASE    | end
+CLEAN |

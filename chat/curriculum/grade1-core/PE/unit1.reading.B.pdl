@@ -1,0 +1,4 @@
+# grade1-core PE unit 1 reading (passage LOOKUP, not comprehension). GENERATED 2026-12-13 by a script (not a model): set B.
+PASSAGE | p1 | Here is the hop. The skip is in it. The balance is on it too.
+RQ | r1 | Which of these words is in the passage? | hop | run | jump | walk
+RQ | r2 | Which of these words is in the passage? | run | jump | skip | walk

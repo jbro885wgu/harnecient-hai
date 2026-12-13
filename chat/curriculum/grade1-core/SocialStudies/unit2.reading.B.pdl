@@ -1,0 +1,4 @@
+# grade1-core SocialStudies unit 2 reading (passage LOOKUP, not comprehension). GENERATED 2026-12-13 by a script (not a model): set B.
+PASSAGE | p1 | Here is the state. The country is in it. The ocean is on it too.
+RQ | r1 | Which of these words is in the passage? | state | map | globe | city
+RQ | r2 | Which of these words is in the passage? | map | globe | country | city

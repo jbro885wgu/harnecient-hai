@@ -1,0 +1,4 @@
+# grade1-core LunchRecess unit 3 reading (passage LOOKUP, not comprehension). GENERATED 2026-12-13 by a script (not a model): set B.
+PASSAGE | p1 | Here is the line up. The clean up is in it. The friend is on it too.
+RQ | r1 | Which of these words is in the passage? | line up | rule | share | take turns
+RQ | r2 | Which of these words is in the passage? | rule | share | clean up | take turns

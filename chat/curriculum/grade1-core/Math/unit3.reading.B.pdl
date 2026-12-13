@@ -1,0 +1,4 @@
+# grade1-core Math unit 3 reading (passage LOOKUP, not comprehension). GENERATED 2026-12-13 by a script (not a model): set B.
+PASSAGE | p1 | Here is the length. The weight is in it. The clock is on it too.
+RQ | r1 | Which of these words is in the passage? | length | circle | triangle | rectangle
+RQ | r2 | Which of these words is in the passage? | circle | triangle | weight | rectangle
