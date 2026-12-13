@@ -1,4 +1,4 @@
 # grade1-core Reading unit 3 reading (passage LOOKUP, not comprehension). GENERATED 2026-12-13 by a script (not a model): set B.
-PASSAGE | p1 | Here is the main idea. The detail is in it. The retell is on it too.
+PASSAGE | p1 | This passage is about main idea, detail, and retell. Read it and see the words in it.
 RQ | r1 | Which of these words is in the passage? | main idea | question | answer | predict
 RQ | r2 | Which of these words is in the passage? | question | answer | detail | predict

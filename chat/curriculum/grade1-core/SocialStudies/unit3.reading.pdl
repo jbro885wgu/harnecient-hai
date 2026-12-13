@@ -1,4 +1,4 @@
 # grade1-core SocialStudies unit 3 reading (passage LOOKUP, not comprehension). GENERATED 2026-12-13 by a script (not a model): set A.
-PASSAGE | p1 | Here is the job. The need is in it. The want is on it too.
+PASSAGE | p1 | This passage is about job, need, and want. Read it and see the words in it.
 RQ | r1 | Which of these words is in the passage? | vote | job | flag | citizen
 RQ | r2 | Which of these words is in the passage? | vote | flag | citizen | need

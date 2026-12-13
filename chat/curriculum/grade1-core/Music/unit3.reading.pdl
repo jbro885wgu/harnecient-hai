@@ -1,4 +1,4 @@
 # grade1-core Music unit 3 reading (passage LOOKUP, not comprehension). GENERATED 2026-12-13 by a script (not a model): set A.
-PASSAGE | p1 | Here is the song. The instrument is in it. The drum is on it too.
+PASSAGE | p1 | This passage is about song, instrument, and drum. Read it and see the words in it.
 RQ | r1 | Which of these words is in the passage? | bell | song | clap | rest
 RQ | r2 | Which of these words is in the passage? | bell | clap | rest | instrument

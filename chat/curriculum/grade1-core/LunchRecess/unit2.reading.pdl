@@ -1,4 +1,4 @@
 # grade1-core LunchRecess unit 2 reading (passage LOOKUP, not comprehension). GENERATED 2026-12-13 by a script (not a model): set A.
-PASSAGE | p1 | Here is the recess. The playground is in it. The swing is on it too.
+PASSAGE | p1 | This passage is about recess, playground, and swing. Read it and see the words in it.
 RQ | r1 | Which of these words is in the passage? | slide | recess | tag | whistle
 RQ | r2 | Which of these words is in the passage? | slide | tag | whistle | playground

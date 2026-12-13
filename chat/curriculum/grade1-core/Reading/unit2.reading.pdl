@@ -1,4 +1,4 @@
 # grade1-core Reading unit 2 reading (passage LOOKUP, not comprehension). GENERATED 2026-12-13 by a script (not a model): set A.
-PASSAGE | p1 | Here is the author. The illustrator is in it. The character is on it too.
+PASSAGE | p1 | This passage is about author, illustrator, and character. Read it and see the words in it.
 RQ | r1 | Which of these words is in the passage? | setting | author | beginning | ending
 RQ | r2 | Which of these words is in the passage? | setting | beginning | ending | illustrator
