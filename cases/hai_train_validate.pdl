@@ -8,8 +8,7 @@
 #   the next recall of the same word, confidence 83%
 #   the lever define (= /teach in the REPL) stores the meaning from idle
 #   VALIDATE (the bug this case exists to catch): a QUESTION typed while hai waits for a meaning must NOT become the meaning.
-#   Today it does ("what is a tree" is stored as tree's meaning at 100%), so the bug-check is RED on purpose until the owner
-#   decides the rule (refuse a question-shaped meaning, or re-ask). A red bug-check is a finding, not flakiness.
+#   FIXED 2026-12-13 (the owner put hai in charge; common sense: a question is not a meaning): a line that ends in "?" or starts with a question word is not stored; hai asks again. Before the fix "what is a tree" was stored at 100%, so this check was red.
 # Each check can FAIL. The one-shot verbs (turn, grade, cmd, bank) are the same engine the window and the REPL use.
 # DEBT: the case names the hai repo by absolute path (the case op expands only $T and $HOUSE), like hai_teach.
 RESULTS | ../results/hai_train_validate.txt
@@ -50,4 +49,4 @@ RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/cha
 RUN | $T/hai_chat | cmd | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/b | define | tree | a tall plant with a trunk
 RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/b | what is a tree
 RUN | $T/hai_chat | bank | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/b
-EXPECT_OUT_LACKS | what is a tree | validate-BUG-a-question-is-not-stored-as-a-meaning (RED today: see the header)
+EXPECT_OUT_LACKS | what is a tree | validate-BUG-a-question-is-not-stored-as-a-meaning (was RED before 2026-12-13; fixed by looks_like_question)

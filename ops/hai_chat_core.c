@@ -311,6 +311,22 @@ static void fill(char *text, size_t cap, const char *key, const char *val) {
         p = strstr(text + pre + strlen(val), pat);
     }
 }
+/* A line typed while hai waits for a meaning is a QUESTION (not a meaning) when it ends in "?" or starts with a
+ * question or auxiliary word. Such a line is never stored as the meaning (2026-12-13, the bug in hai_train_validate). */
+static int looks_like_question(const char *s) {
+    size_t n = strlen(s);
+    while (n > 0 && (s[n - 1] == ' ' || s[n - 1] == '\t')) n--;
+    if (n > 0 && s[n - 1] == '?') return 1;
+    static const char *const qw[] = { "what", "who", "whom", "whose", "which", "where", "when", "why", "how",
+                                      "is", "are", "am", "was", "were", "do", "does", "did", "can", "could",
+                                      "would", "should", "will", NULL };
+    char first[32]; size_t k = 0;
+    while (s[k] == ' ' || s[k] == '\t') k++;
+    while (s[k] && s[k] != ' ' && s[k] != '\t' && s[k] != '?' && k < 31) { first[k] = (char)tolower((unsigned char)s[k]); k++; }
+    first[k] = 0;
+    for (int i = 0; qw[i]; i++) if (strcmp(first, qw[i]) == 0) return 1;
+    return 0;
+}
 static int is_stop(const char *dir, const char *w) {
     char path[1024], line[LINE]; snprintf(path, sizeof path, "%s/stopwords.pdl", dir);
     FILE *f = fopen(path, "r"); if (!f) return 0; int hit = 0;
@@ -397,8 +413,10 @@ int hai_chat_turn(const char *datadir, const char *ledger, const char *input, ch
             snprintf(ov_concept, sizeof ov_concept, "teach"); concept = ov_concept;
             snprintf(to, sizeof to, "idle");
             if (nt == 1 && strcmp(toks[0], "skip") == 0) { snprintf(reply_id, sizeof reply_id, "r_skipped"); snprintf(action, sizeof action, "none"); typed[0] = 0; conf = 0; }
+            else if (looks_like_question(clean)) { snprintf(reply_id, sizeof reply_id, "r_ask_meaning"); snprintf(action, sizeof action, "none"); typed[0] = 0; conf = 0; snprintf(to, sizeof to, "await_meaning"); }
             else { snprintf(reply_id, sizeof reply_id, "r_learned"); snprintf(action, sizeof action, "store_meaning"); snprintf(typed, sizeof typed, "%s", tword); snprintf(tmean, sizeof tmean, "%s", clean); conf = 100; }
             if (strcmp(action, "store_meaning") == 0) snprintf(why, sizeof why, "I asked what \"%s\" means, so I stored your whole answer as its meaning (certain: you told me)", tword);
+            else if (strcmp(to, "await_meaning") == 0) snprintf(why, sizeof why, "I asked what \"%s\" means, and you asked a question instead: a question is not a meaning, so I stored nothing and asked again", tword);
             else snprintf(why, sizeof why, "I asked what \"%s\" means and you passed, so nothing was stored", tword);
         } else {
             int ncontent = 0; for (int t = 0; t < nt; t++) if (!is_stop(datadir, toks[t])) ncontent++;
