@@ -46,3 +46,9 @@ A reader op takes the passage and a question, and picks the option whose word ap
 
 ## 9. Routing note (same day, measured)
 The school routing rule was refit on 20 training goals: 0.85 with margin 0.40 gave 16 right and no wrong fire on training. On 20 held-out goals it gave the same result as the current 0.30 rule (11 right, 4 wrong fires, 5 misses). The wrong fires are on other entries (relay_type, build_gated, commit_scoped, cpu_status) and the margin does not remove them. The rule is not changed. The fix belongs to the other entries' keywords, not to the school threshold.
+
+## Update 2026-12-13 (later): the human read of the 24 passages (R3) is done
+- Every passage (set A and set B, 48 files) now opens with one plain sentence naming the same three lesson words; the old fragments with a pointing "it" are gone (commit `0cc1b5f`). Still lookup only (R1); keys unchanged.
+- Checked by an independent script that maps each key letter to its option and finds that text in the passage: 48 files, 0 failures; a rotated-key control fails. `hai_school_reading` 10 of 10.
+- Limit: a read for sense, not by a teacher. A teacher's read of the 24 passages and the wording of the three-word sentence is still the owner's.
+- Still open (not done): the routing rule (held-out misses unchanged; needs new keywords, not a threshold), owner decisions A to E in book 28 section 6.
