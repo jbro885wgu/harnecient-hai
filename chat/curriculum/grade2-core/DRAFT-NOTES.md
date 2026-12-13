@@ -17,7 +17,7 @@ A script checked each course: 6 DEFINE lines per unit, 18 distinct terms, 1-2 lo
 - Science: the worker wrote lowercase meanings; the first letter was capitalised (3 files).
 
 ## Not done / limits
-- No `standards.tsv` for grade 2 (the CCSS and NGSS mapping was not drafted).
+- `standards.tsv` per course was added the same day (Math, Reading, Science mapped by cline and judged; the other five all NONE); see `../standards/SOURCES.md` for the source and the weak matches.
 - Like grade 1, many meanings repeat the term ("A seed grows into..."), which makes a quiz partly a lookup; same limit as book 28 section 2 and book 29 R1.
 - LunchRecess meanings and a few Music/PE terms are simple; a teacher's read is still the owner's (book 28 section 6).
 - The grade 2 lessons use words the grade 1 bank does not hold; loading both grades into one ledger gives 288 taught words (cap 512).

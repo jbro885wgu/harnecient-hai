@@ -1,0 +1,18 @@
+seed	2-LS2-1	Seeds need water and light to grow into new plants.
+stem	NONE	No standard covers stem structure or plant support.
+sprout	NONE	No standard covers sprouting or seed germination.
+flower	2-LS2-2	Flowers are pollinated to make seeds for new plants.
+fruit	2-LS2-2	Fruits hold seeds that animals eat and disperse.
+soil	NONE	No standard covers soil or where plants grow.
+rock	NONE	No standard covers rocks or earth materials directly.
+sand	NONE	No standard covers sand, beaches, or deserts.
+river	2-ESS2-2	Rivers are flowing water bodies found across the land.
+mountain	2-ESS2-2	Mountains are tall, steep land shapes rising above the land.
+lake	2-ESS2-2	Lakes are bodies of water surrounded by land.
+fossil	2-ESS1-1	Fossils show life from long ago formed slowly.
+solid	2-PS1-1	Solids keep their own shape, an observable property.
+liquid	2-PS1-1	Liquids flow and take the shape of their container.
+gas	2-PS1-1	Gases spread out to fill all the space around them.
+melt	2-PS1-4	Melting is a heating change that freezing can reverse.
+freeze	2-PS1-4	Freezing is a cooling change that melting can reverse.
+boil	2-PS1-4	Boiling is a heating change that turns liquid into gas.

@@ -1,0 +1,70 @@
+# titles2.tsv - grade 2 standard codes, a short paraphrase, and where it came from. 2026-12-13.
+# Format: code<TAB>source<TAB>statement. Source tags: CCSS-page = thecorestandards.org grade 2 pages read by a web-fetch agent (the site calls itself UNOFFICIAL; the statements are the agent's PARAPHRASES of at most 12 words, not quotes); NGSS-listing = nextgenscience.org "Read the Standards" search listing pages (the grade 2 topic page returned 404), also paraphrased.
+# Check the wording against the official page before any claim. RL.2.8 is omitted: the page marks it not applicable to literature.
+2.OA.A.1	CCSS-page	Solve one- and two-step word problems within 100 using addition and subtraction
+2.OA.B.2	CCSS-page	Fluently add and subtract within 20; know all one-digit sums from memory
+2.OA.C.3	CCSS-page	Tell whether a group up to 20 is odd or even
+2.OA.C.4	CCSS-page	Use addition to total objects in rectangular arrays up to 5x5
+2.NBT.A.1	CCSS-page	Understand three digits as hundreds, tens, and ones
+2.NBT.A.2	CCSS-page	Count within 1000; skip-count by 5s, 10s, and 100s
+2.NBT.A.3	CCSS-page	Read and write numbers to 1000 in several forms
+2.NBT.A.4	CCSS-page	Compare three-digit numbers using >, =, and <
+2.NBT.B.5	CCSS-page	Fluently add and subtract within 100 using place value strategies
+2.NBT.B.6	CCSS-page	Add up to four two-digit numbers using place value strategies
+2.NBT.B.7	CCSS-page	Add and subtract within 1000 using models and place value strategies
+2.NBT.B.8	CCSS-page	Mentally add or subtract 10 or 100 from numbers 100-900
+2.NBT.B.9	CCSS-page	Explain why addition and subtraction strategies work, using place value
+2.MD.A.1	CCSS-page	Measure length with rulers, yardsticks, meter sticks, or tapes
+2.MD.A.2	CCSS-page	Measure an object twice with different units; describe how results relate
+2.MD.A.3	CCSS-page	Estimate lengths using inches, feet, centimeters, and meters
+2.MD.A.4	CCSS-page	Measure how much longer one object is than another
+2.MD.B.5	CCSS-page	Solve addition and subtraction length word problems within 100
+2.MD.B.6	CCSS-page	Represent whole numbers and sums or differences within 100 on number lines
+2.MD.C.7	CCSS-page	Tell and write time to the nearest five minutes, using a.m. and p.m.
+2.MD.C.8	CCSS-page	Solve word problems with dollars, quarters, dimes, nickels, and pennies
+2.MD.D.9	CCSS-page	Generate length measurements and show them on a line plot
+2.MD.D.10	CCSS-page	Draw picture and bar graphs for up to four categories; solve problems
+2.G.A.1	CCSS-page	Draw shapes with given attributes; identify triangles, quadrilaterals, pentagons, hexagons, cubes
+2.G.A.2	CCSS-page	Partition a rectangle into rows and columns of same-size squares; count them
+2.G.A.3	CCSS-page	Partition circles and rectangles into equal shares: halves, thirds, fourths
+RL.2.1	CCSS-page	Ask and answer who/what/where/when/why/how questions about key details
+RL.2.2	CCSS-page	Recount stories, including fables and folktales; determine central message or lesson
+RL.2.3	CCSS-page	Describe how characters respond to major events and challenges
+RL.2.4	CCSS-page	Describe how words and phrases supply rhythm and meaning in a story
+RL.2.5	CCSS-page	Describe the overall structure of a story, including beginning and ending
+RL.2.6	CCSS-page	Acknowledge differences in characters' points of view, including in dialogue
+RL.2.7	CCSS-page	Use information from illustrations and words to understand characters, setting, or plot
+RL.2.9	CCSS-page	Compare and contrast two versions of the same story by different authors
+RL.2.10	CCSS-page	By end of year, read literature in the grades 2-3 band proficiently
+RI.2.1	CCSS-page	Ask and answer who/what/where/when/why/how questions about key details
+RI.2.2	CCSS-page	Identify the main topic of a multiparagraph text and focus of paragraphs
+RI.2.3	CCSS-page	Describe the connection between a series of events, ideas, or technical steps
+RI.2.4	CCSS-page	Determine meaning of words and phrases relevant to grade 2 topics
+RI.2.5	CCSS-page	Use text features such as captions, glossaries, and indexes to find facts
+RI.2.6	CCSS-page	Identify the main purpose of a text
+RI.2.7	CCSS-page	Explain how specific images contribute to and clarify a text
+RI.2.8	CCSS-page	Describe how reasons support specific points the author makes
+RI.2.9	CCSS-page	Compare key points of two texts on the same topic
+RI.2.10	CCSS-page	By end of year, read informational texts in the grades 2-3 band proficiently
+RF.2.3	CCSS-page	Know and apply grade-level phonics and word analysis skills to decode words
+RF.2.4	CCSS-page	Read with sufficient accuracy and fluency to support comprehension
+L.2.1	CCSS-page	Demonstrate command of standard English grammar and usage in writing or speaking
+L.2.2	CCSS-page	Demonstrate command of standard capitalization, punctuation, and spelling in writing
+L.2.3	CCSS-page	Use knowledge of language conventions in writing, speaking, reading, listening
+L.2.4	CCSS-page	Determine or clarify unknown and multiple-meaning words using strategies
+L.2.5	CCSS-page	Demonstrate understanding of word relationships and nuances in word meanings
+L.2.6	CCSS-page	Use words and phrases acquired through conversations, reading, and responses to texts
+2-PS1-1	NGSS-listing	Plan an investigation to classify materials by observable properties
+2-PS1-2	NGSS-listing	Analyze test data to find materials best suited for a purpose
+2-PS1-3	NGSS-listing	Show how an object made of pieces can be disassembled and remade
+2-PS1-4	NGSS-listing	Argue with evidence that some heating/cooling changes are reversible, others not
+2-LS2-1	NGSS-listing	Investigate whether plants need sunlight and water to grow
+2-LS2-2	NGSS-listing	Develop a model of an animal dispersing seeds or pollinating plants
+2-LS4-1	NGSS-listing	Observe plants and animals to compare diversity in different habitats
+2-ESS1-1	NGSS-listing	Use several sources as evidence that Earth events occur quickly or slowly
+2-ESS2-1	NGSS-listing	Compare solutions that slow or prevent wind or water changing land shape
+2-ESS2-2	NGSS-listing	Develop a model of an area's land shapes and water bodies
+2-ESS2-3	NGSS-listing	Obtain information on where water is found on Earth, solid or liquid
+K-2-ETS1-1	NGSS-listing	Define a simple problem solvable by an improved object or tool
+K-2-ETS1-2	NGSS-listing	Develop a sketch or model showing how shape helps an object function
+K-2-ETS1-3	NGSS-listing	Analyze test data from two designs to compare strengths and weaknesses
