@@ -1,6 +1,6 @@
 # 29. Reading check for the grade-one school pilot: design (2026-12-13, claude)
 
-Status: DESIGN ONLY. Nothing is built. Owner decisions are at the end.
+Status: BUILT 2026-12-13 (commit 366b258). The owner accepted the proposals R1 to R4 (see section 8): R1 lookup only, the card and the deck say so; R2 a reading row never gates the grade; R3 the script writes the passages and the judge checks all 48 files, but no person has yet read all 24 passages (the owner review is still open); R4 a retake on set B, like the quiz.
 Opens: book 28 section 6 (rephrased items) and the card line "reading: not tested".
 
 ## 1. What "reading" can honestly mean for hai
@@ -41,6 +41,8 @@ A reader op takes the passage and a question, and picks the option whose word ap
 - **R2.** Does a unit need its reading pass to count as passed? (Proposal: no. The gate stays on quizzes and tests; reading is reported, not gating, until R1 is decided.)
 - **R3.** Who writes the passages: the same deterministic script as the quizzes, or the owner by hand? (Proposal: the script, then the owner reads all 24.)
 - **R4.** Does a failed reading check get a retake on set B like quizzes? (Proposal: yes, same rule.)
+
+**Decided (2026-12-13, owner: "SURE JUST DO IT", claude judges):** R1 = yes, lookup only. R2 = yes, reading does not gate. R3 = the script writes, the judge checks; the 24 passages still need a human read. R4 = yes, set B retake.
 
 ## 9. Routing note (same day, measured)
 The school routing rule was refit on 20 training goals: 0.85 with margin 0.40 gave 16 right and no wrong fire on training. On 20 held-out goals it gave the same result as the current 0.30 rule (11 right, 4 wrong fires, 5 misses). The wrong fires are on other entries (relay_type, build_gated, commit_scoped, cpu_status) and the margin does not remove them. The rule is not changed. The fix belongs to the other entries' keywords, not to the school threshold.
