@@ -128,6 +128,13 @@ Every line comes from a ledger row. Nothing is typed by hand.
 
 **Method note for the next agent:** run the whole grade before calling a pilot done. A two-course run would have hidden the cap. The generated files are reproducible from `gen.sh` (scratch, not in the repo; the judge is `judge.sh`, also scratch) and the judge case is in the repo.
 
+**Update 2026-12-13 (closes two open items above):**
+- **The silent cap is closed.** The bank's limit is one constant, `HAI_TAUGHT_MAX` (512), in `ops/hai_chat_core.h`. A `lesson` that would pass it is refused with **exit 7** and writes nothing. Judged by `cases/hai_school_cap.pdl` (9 of 9): 512 words load; the 513th is refused; a control with the guard removed loads it. Commit `02d627b`.
+- **A lesson holds at most 256 terms** (the op's table). A longer unit is refused with a message that says so. Not changed; a grade's unit should stay under that.
+- **Harness limit (found here, not fixed):** the harness keeps at most 16384 bytes of a command's output, and the full 512-word bank is longer. A case therefore checks a word past the old 64-word cap, not the 512th. Owner decision if the harness output limit should grow.
+- **The other session's sabotage claim is verified:** with the test mark at 76, five checks fail, including the 75 percent boundary.
+- **Still open:** owner decisions A to E (section 6); retakes on an alternate item set (section 5); the report-card format (section 8); rephrased items (decision E), which decides whether the course tests can say more than "the word matches the meaning".
+
 ## 10. External references
 - hai code: `ops/hai_chat_core.c` (replay, DEFINE, unknown-word ask), `chat/data/packs/` (the meanings), `chat/data/concepts.pdl` (keywords).
 - The bug that must be decided before any test runs: a question typed while hai waits for a meaning is stored as the meaning (`cases/hai_train_validate.pdl`, one red check, commit `bc2851d`). A lesson or quiz answer must not be stored as a meaning.
