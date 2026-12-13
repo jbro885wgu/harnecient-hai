@@ -1,0 +1,36 @@
+# hai_school_card (2026-12-13): the report card of book 28 section 8, read only, from the ledger rows.
+# Hand values on the pilot fixture (cases/fixtures/school/curr): unit1 lesson loaded, quiz 2/2 100% PASS, attempts 1;
+# unit2 lesson loaded, quiz 2/3 66% FAIL, attempts 1; course test NOT TAKEN; final NOT TAKEN; status NOT PASSED.
+# Control: with no ledger at all, every unit shows lesson not loaded and quiz NOT TAKEN.
+# The card writes nothing (checked by hand in scratch: two runs identical, ledger bytes unchanged).
+# DEBT: absolute paths, like the other hai school cases.
+
+RESULTS | ../results/hai_school_card.txt
+ENV | LC_ALL | C
+
+CASE    | school-card
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -I/home/no/Desktop/github/work/#.hai/harnecient-hai/ops | -o | $T/hai_school | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_school.c | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat_core.c
+EXPECT_EXIT | 0 | builds-from-source
+
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/curr | $T/card.ledger | grade1 | Desktop | unit1
+EXPECT_EXIT | 0 | lesson-unit1
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/curr | $T/card.ledger | grade1 | Desktop | unit2
+EXPECT_EXIT | 0 | lesson-unit2
+RUN | $T/hai_school | quiz | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/curr | $T/card.ledger | grade1 | Desktop | unit1
+EXPECT_EXIT | 0 | quiz-unit1
+RUN | $T/hai_school | quiz | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/curr | $T/card.ledger | grade1 | Desktop | unit2
+EXPECT_EXIT | 0 | quiz-unit2
+
+RUN | $T/hai_school | card | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/curr | $T/card.ledger | grade1
+EXPECT_EXIT | 0 | card-exit-zero
+EXPECT_OUT | unit1  lesson loaded  quiz 2/2 100% PASS  attempts 1 | card-unit1-is-a-pass
+EXPECT_OUT | unit2  lesson loaded  quiz 2/3 66% FAIL  attempts 1 | card-unit2-is-a-fail
+EXPECT_OUT | course test NOT TAKEN | card-course-test-not-taken
+EXPECT_OUT | FINAL EXAM NOT TAKEN | card-final-not-taken
+EXPECT_OUT | status: NOT PASSED | card-status-not-passed
+EXPECT_OUT | does not show reading | card-carries-the-reading-caveat
+
+RUN | $T/hai_school | card | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/curr | $T/no-such-ledger.ledger | grade1
+EXPECT_EXIT | 0 | control-card-without-a-ledger-exits-zero
+EXPECT_OUT | unit1  lesson not loaded  quiz NOT TAKEN | control-empty-ledger-shows-not-loaded

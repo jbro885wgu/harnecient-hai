@@ -378,7 +378,38 @@ static int verb_report(const char *datadir, const char *curr, const char *ledger
     printf("status: %s\n", grade_passed(L, grade, grade_path) ? "PASSED" : "NOT PASSED"); free(L); return 0;
 }
 
-static const char *USAGE = "usage: hai_school lesson|quiz <datadir> <curr> <ledger> <gradeN> <Course> <unitK> | test <datadir> <curr> <ledger> <gradeN> <Course> | final|gate|report <datadir> <curr> <ledger> <gradeN>";
+/* card: the report card of book 28 section 8, one block per course, every line from the ledger rows (read only; nothing is
+ * written). Shows each unit's lesson, its latest quiz and attempts, the course test, the final, and the reading caveat. */
+static int verb_card(const char *datadir, const char *curr, const char *ledger, const char *grade) {
+    (void)datadir;
+    char grade_path[PLEN]; if (!grade_paths(curr, grade, grade_path, NULL, NULL)) return fail(2, "path too long");
+    if (!is_dir(grade_path)) return fail(2, "no such grade");
+    ledger_t *L = read_ledger(ledger); if (!L) return fail(2, "out of memory");
+    printf("GRADE %s  status: %s\n", grade, grade_passed(L, grade, grade_path) ? "PASSED" : "NOT PASSED");
+    char courses[MAXN][256]; int nc = 0;
+    if (scan_courses(grade_path, courses, MAXN, &nc) != 0) { free(L); return fail(2, "cannot list courses"); }
+    for (int ci = 0; ci < nc; ci++) {
+        char course_path[PLEN]; if (pf(course_path, sizeof course_path, "%s/%s", grade_path, courses[ci])) { free(L); return fail(2, "path too long"); }
+        char units[MAXN][64]; int nu = 0; scan_units(course_path, units, MAXN, &nu);
+        printf("  COURSE %s\n", courses[ci]);
+        for (int ui = 0; ui < nu; ui++) {
+            const quiz_t *q = find_quiz(L, grade, courses[ci], units[ui]);
+            printf("    %s  lesson %s  ", units[ui], find_lesson(L, grade, courses[ci], units[ui]) >= 0 ? "loaded" : "not loaded");
+            if (!q) printf("quiz NOT TAKEN\n");
+            else printf("quiz %d/%d %d%% %s  attempts %d\n", q->correct, q->total, percent(q->correct, q->total), quiz_ok(q) ? "PASS" : "FAIL", q->attempts);
+        }
+        const test_t *t = find_test(L, grade, courses[ci]);
+        if (!t) printf("    course test NOT TAKEN\n");
+        else printf("    course test %d/%d %d%% %s  attempts %d\n", t->correct, t->total, percent(t->correct, t->total), test_ok(t) ? "PASS" : "FAIL", t->attempts);
+    }
+    const final_t *f = find_final(L, grade);
+    if (!f) printf("  FINAL EXAM NOT TAKEN\n");
+    else printf("  FINAL EXAM %d/%d %d%% %s\n", f->correct, f->total, percent(f->correct, f->total), final_ok(f) ? "PASS" : "FAIL");
+    printf("  note: a pass shows the lesson was loaded and matched the answers; it does not show reading (book 28 section 2)\n");
+    free(L); return 0;
+}
+
+static const char *USAGE = "usage: hai_school lesson|quiz <datadir> <curr> <ledger> <gradeN> <Course> <unitK> | test <datadir> <curr> <ledger> <gradeN> <Course> | final|gate|report|card <datadir> <curr> <ledger> <gradeN>";
 int main(int argc, char **argv) {
     if (argc < 2) return fail(2, USAGE);
     const char *v = argv[1];
@@ -388,11 +419,12 @@ int main(int argc, char **argv) {
         return !strcmp(v, "lesson") ? verb_lesson(argv[2], argv[3], argv[4], argv[5], argv[6], argv[7]) : verb_quiz(argv[2], argv[3], argv[4], argv[5], argv[6], argv[7]);
     }
     if (!strcmp(v, "test")) { if (argc != 7) return fail(2, USAGE); if (bad_atom(argv[5]) || bad_atom(argv[6])) return fail(2, "bad grade or course"); return verb_test(argv[2], argv[3], argv[4], argv[5], argv[6]); }
-    if (!strcmp(v, "final") || !strcmp(v, "gate") || !strcmp(v, "report")) {
+    if (!strcmp(v, "final") || !strcmp(v, "gate") || !strcmp(v, "report") || !strcmp(v, "card")) {
         if (argc != 6) return fail(2, USAGE);
         if (bad_atom(argv[5])) return fail(2, "bad grade");
         if (!strcmp(v, "final")) return verb_final(argv[2], argv[3], argv[4], argv[5]);
         if (!strcmp(v, "gate")) return verb_gate(argv[2], argv[3], argv[4], argv[5]);
+        if (!strcmp(v, "card")) return verb_card(argv[2], argv[3], argv[4], argv[5]);
         return verb_report(argv[2], argv[3], argv[4], argv[5]);
     }
     return fail(2, USAGE);
