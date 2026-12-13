@@ -505,6 +505,7 @@ static int verb_card(const char *datadir, const char *curr, const char *ledger, 
     if (!f) printf("  FINAL EXAM NOT TAKEN\n");
     else printf("  FINAL EXAM %d/%d %d%% %s\n", f->correct, f->total, percent(f->correct, f->total), final_ok(f) ? "PASS" : "FAIL");
     printf("  note: a pass shows the lesson was loaded and matched the answers; it does not show reading (book 28 section 2)\n");
+    printf("  note: items use the lesson's own words (version 1, book 28 section 6 E); no word grade is claimed (section 6 B)\n");
     free(L); return 0;
 }
 

@@ -69,6 +69,14 @@ chat/curriculum/grade<N>/final.pdl                    final exam items; final.ke
 - **D. Who writes the lessons and items?** Recommend opencode drafts them from a fixed brief, a script checks each item against its key, and the owner reads every unit of the pilot before any run.
 - **E. Rephrasing.** Should the course tests ask the meanings in different words from the lessons (stronger claim, more to build), or the same words (v1, simpler)? Recommend the same words for the pilot, rephrasing in the next version, and the report card says which one it is.
 
+**Decided 2026-12-13 (owner: "U BE THE JUDGE USE KAIZEN", claude judged; the owner may overturn any row):**
+- **A.** Pilot = grade 1 core, eight courses (already built and run). Decision stands; more grades wait for B.
+- **B.** No word-grade reference. Courses are named by subject and no card says "grade N vocabulary". Now enforced: the report card says "no word grade is claimed" and a case check (`hai_school_card`) fails if it ever prints "vocabulary grade" (the absent-text check was not itself negative-tested).
+- **C.** Pass marks 70 / 75 / 75 and the retake rule of section 5 stand (built, 70cef13). The final has NO retake: it is one 16-item exam, and a set B final needs a generator and judge that were scratch tools of an ended session and are gone. Revisit when grade 2 exists.
+- **D.** Free worker or script drafts, a script judges, a human reads: stands. In practice the items were made by a deterministic script (not a model) and judged by an independent script; recorded in the commits.
+- **E.** Same words as the lessons (version 1). Now stated on the card ("items use the lesson's own words (version 1)"). Rephrasing stays the next version.
+- **Still the owner's:** a teacher's read of the passages; whether to accept CCSS titles from the unofficial site.
+
 ## 7. Controls that make a pass mean something (DESIGN; each can fail)
 - **Floor:** a bank with no lessons loaded scores 0 on every quiz, test and final. Otherwise the runner is leaking answers.
 - **Ceiling:** a bank with every lesson loaded (and every key meaning) scores 100%. Otherwise the matcher is broken.

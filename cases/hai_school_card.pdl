@@ -30,6 +30,9 @@ EXPECT_OUT | course test NOT TAKEN | card-course-test-not-taken
 EXPECT_OUT | FINAL EXAM NOT TAKEN | card-final-not-taken
 EXPECT_OUT | status: NOT PASSED | card-status-not-passed
 EXPECT_OUT | does not show reading | card-carries-the-reading-caveat
+EXPECT_OUT | items use the lesson's own words | card-says-items-reuse-the-lesson-words
+EXPECT_OUT | no word grade is claimed | card-claims-no-word-grade
+EXPECT_OUT_LACKS | vocabulary grade | card-never-says-vocabulary-grade
 
 RUN | $T/hai_school | card | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/curr | $T/no-such-ledger.ledger | grade1
 EXPECT_EXIT | 0 | control-card-without-a-ledger-exits-zero
