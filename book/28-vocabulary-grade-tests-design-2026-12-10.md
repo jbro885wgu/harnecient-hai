@@ -79,7 +79,7 @@ chat/curriculum/grade<N>/final.pdl                    final exam items; final.ke
 - **Update 2026-12-13 (later the same day, owner: "grade 2 but u can also do setb for data, dont delay"):**
   - **C changed:** the final now HAS a retake on set B (`fbfbd86`; the generator that was missing exists now, `0a5d135`, and reproduces all 226 grade 1 files exactly). Grade 1 got its set B final (`01fa0cd`). Case `hai_school_final_retake` 14/14.
   - **Grade 2 built** (`4fe706e`): 8 courses x 3 units x 6 terms. Lessons by the free worker cline (one job per course, $0.00), items by `hai_school_items`, 608 items judged 0 failures, `hai_school_grade2core` 62/62. Hand fixes (11 cross-course duplicate terms, a rejected LunchRecess draft, two hyphenated terms) are listed in `chat/curriculum/grade2-core/DRAFT-NOTES.md`.
-  - **Not done for grade 2:** standards mapping, a human read of lessons and passages, and a test that loads both grades into one ledger (288 taught words, cap 512).
+  - **Update (later):** grade 2 standards were mapped (`472325e`: Math 17/18, Reading 16/18, Science 13/18, the rest NONE; weak matches in standards/SOURCES.md), and both grades in one ledger were tested (`491b9a2`): that run found and fixed a second silent cap in the school op (it dropped words after the 256th). Still not done for grade 2: a human read of lessons and passages.
 
 ## 7. Controls that make a pass mean something (DESIGN; each can fail)
 - **Floor:** a bank with no lessons loaded scores 0 on every quiz, test and final. Otherwise the runner is leaking answers.
