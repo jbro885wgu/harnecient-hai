@@ -1,0 +1,11 @@
+# Behavior seed for the hai school case (2026-12-13, claude). Hand-authored seed: KEYWORDS and SYNONYM weights are guesses; only WEIGHT is measured (harness_bank_op writes counts to bank/dev/).
+BEHAVIOR | hai_school
+KIND | case
+KEYWORDS | school, grade, curriculum, quiz, retake, gate, report, card, course, final, lesson
+SYNONYM | class | 0.6
+SYNONYM | exam | 0.7
+SYNONYM | test | 0.4
+SENTENCE | Lessons load taught meanings; unit quizzes and course tests score hai's answers; a final and a gate decide the grade; the report card reads only the ledger.
+SOURCE | hand-authored 2026-12-13 (claude); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000
