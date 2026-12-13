@@ -133,7 +133,8 @@ Every line comes from a ledger row. Nothing is typed by hand.
 - **A lesson holds at most 256 terms** (the op's table). A longer unit is refused with a message that says so. Not changed; a grade's unit should stay under that.
 - **Harness limit (found here, not fixed):** the harness keeps at most 16384 bytes of a command's output, and the full 512-word bank is longer. A case therefore checks a word past the old 64-word cap, not the 512th. Owner decision if the harness output limit should grow.
 - **The other session's sabotage claim is verified:** with the test mark at 76, five checks fail, including the 75 percent boundary.
-- **Still open:** owner decisions A to E (section 6); retakes on an alternate item set (section 5); the report-card format (section 8); rephrased items (decision E), which decides whether the course tests can say more than "the word matches the meaning".
+- **Retakes are built (section 5, the rules as proposed):** attempt 1 on set A, attempt 2 on set B, then they alternate; a passed quiz or course test refuses a new attempt (exit 8). Each row records its set. Commits `70cef13` (op and case `hai_school_retake` 10 of 10, with a control that forces set A) and `523d30a` (set B items, 64 files, judged 0 failures). Not built: a retake for the final (the proposal does not give one).
+- **Still open:** owner decisions A to E (section 6), including the pass marks (C) and rephrasing (E); the report-card format (section 8); the regeneration check (section 7). The retake rule is a build of the proposal, not an owner decision: if the owner changes it, change `retake_set` and the case.
 
 ## 10. External references
 - hai code: `ops/hai_chat_core.c` (replay, DEFINE, unknown-word ask), `chat/data/packs/` (the meanings), `chat/data/concepts.pdl` (keywords).
