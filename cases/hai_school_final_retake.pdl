@@ -1,0 +1,35 @@
+# hai_school_final_retake (2026-12-13): a failed FINAL is retaken on the OTHER item set (final.B.pdl); a passed final refuses a new attempt (exit 8); the gate then passes.
+# Fixture cases/fixtures/school/retake: unit1 quiz passes on its retake (set B), the course test passes, final set A key is ROTATED (attempt 1 = 0 of 2, FAIL), final set B key is correct.
+# Hand values: final attempt 1 "FINAL grade1 0/2 0% FAIL" exit 0; attempt 2 prints "attempt 2, set B" and "FINAL grade1 2/2 100% PASS"; attempt 3 exit 8; gate "PASSED grade1" exit 0; ledger rows end in |A and |B.
+# Control: a final BEFORE the course test passes is refused (exit 4) and writes no FINAL row.
+# DEBT: absolute paths, like the other hai school cases.
+
+RESULTS | ../results/hai_school_final_retake.txt
+ENV | LC_ALL | C
+
+CASE    | school-final-retake
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -I/home/no/Desktop/github/work/#.hai/harnecient-hai/ops | -o | $T/hai_school | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_school.c | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat_core.c
+EXPECT_EXIT | 0 | builds-from-source
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/retake | $T/fr.ledger | grade1 | Desktop | unit1
+EXPECT_EXIT | 0 | lesson-loads
+RUN | $T/hai_school | final | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/retake | $T/fr.ledger | grade1 
+EXPECT_EXIT | 4 | control-final-before-the-test-is-refused
+EXPECT_HAS | $T/fr.ledger | DEFINE | ledger-has-the-lesson-rows
+RUN | $T/hai_school | quiz | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/retake | $T/fr.ledger | grade1 | Desktop | unit1
+EXPECT_EXIT | 0 | quiz-attempt-1
+RUN | $T/hai_school | quiz | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/retake | $T/fr.ledger | grade1 | Desktop | unit1
+EXPECT_OUT | QUIZ grade1 Desktop unit1 2/2 100% PASS | quiz-retake-passes
+RUN | $T/hai_school | test | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/retake | $T/fr.ledger | grade1 | Desktop
+EXPECT_OUT | TEST grade1 Desktop 2/2 100% PASS | course-test-passes
+RUN | $T/hai_school | final | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/retake | $T/fr.ledger | grade1 
+EXPECT_OUT | FINAL grade1 0/2 0% FAIL | final-attempt-1-fails-on-set-A
+EXPECT_EXIT | 0 | final-attempt-1-exit-zero
+RUN | $T/hai_school | final | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/retake | $T/fr.ledger | grade1 
+EXPECT_OUT | attempt 2, set B | final-attempt-2-says-set-B
+EXPECT_OUT | FINAL grade1 2/2 100% PASS | final-attempt-2-passes-on-set-B
+RUN | $T/hai_school | final | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/retake | $T/fr.ledger | grade1 
+EXPECT_EXIT | 8 | passed-final-refuses-a-third-attempt
+RUN | $T/hai_school | gate | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/retake | $T/fr.ledger | grade1 
+EXPECT_OUT | PASSED grade1 | gate-passes-after-the-final-retake
+EXPECT_HAS | $T/fr.ledger | FINAL | ledger-has-final-rows

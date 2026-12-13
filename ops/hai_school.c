@@ -11,7 +11,7 @@
  *   per course test.pdl/test.key.pdl; per grade final.pdl/final.key.pdl; '#' comments and blank
  *   lines are skipped; rows split on " | " (or "|"); fields trimmed. Ledger rows appended:
  *   DEFINE|ts|word|meaning|lesson  LESSON|ts|grade|course|unit  QUIZ|ts|grade|course|unit|correct|total|set
- *   TEST|ts|grade|course|correct|total|set  FINAL|ts|grade|correct|total  PASS|ts|grade   (ts = time(NULL))
+ *   TEST|ts|grade|course|correct|total|set  FINAL|ts|grade|correct|total|set  PASS|ts|grade   (ts = time(NULL))
  *   Retakes (book 28 section 5): attempt 1 uses item set A, attempt 2 set B, then they alternate; a passed quiz or
  *   test refuses a new attempt (exit 8). Set B files: unitK.quiz.B.pdl, unitK.quiz.key.B.pdl, test.B.pdl, test.key.B.pdl.
  * Output: QUIZ grade course unit c/t P% PASS|FAIL ; TEST grade course c/t P% PASS|FAIL ;
@@ -41,7 +41,7 @@ typedef struct { char word[128], meaning[512]; } taught_t;
 typedef struct { char grade[64], course[256], unit[64]; } lesson_t;
 typedef struct { char grade[64], course[256], unit[64]; int correct, total; long order; int attempts; } quiz_t;
 typedef struct { char grade[64], course[256]; int correct, total; long order; int attempts; } test_t;
-typedef struct { char grade[64]; int correct, total; long order; } final_t;
+typedef struct { char grade[64]; int correct, total; long order; int attempts; } final_t;
 /* 2026-12-13 reading check (book 29): a READ row is a passage LOOKUP, not comprehension. It never changes the gate. */
 typedef struct { char grade[64], course[256], unit[64]; int correct, total; long order; int attempts; } read_t;
 typedef struct { lesson_t lesson[MAXN]; int nl; quiz_t quiz[MAXN]; int nq; test_t test[MAXN]; int nt; final_t fin[MAXN]; int nf; long seq; read_t reads[MAXN]; int nrd; } ledger_t;
@@ -127,7 +127,7 @@ static void scan_ledger(const char *ledger, ledger_t *L) {
         } else if (!strcmp(f[0], "FINAL") && nf >= 5) {
             int k = -1; for (int i = 0; i < L->nf; i++) if (!strcmp(L->fin[i].grade, f[2])) k = i;
             if (k < 0 && L->nf < MAXN) { k = L->nf++; final_t *x = &L->fin[k]; cp(x->grade, sizeof x->grade, f[2]); }
-            if (k >= 0) { L->fin[k].correct = atoi(f[3]); L->fin[k].total = atoi(f[4]); L->fin[k].order = ord; }
+            if (k >= 0) { L->fin[k].correct = atoi(f[3]); L->fin[k].total = atoi(f[4]); L->fin[k].order = ord; L->fin[k].attempts++; }
         }
     }
     fclose(fp);
@@ -441,12 +441,17 @@ static int verb_final(const char *datadir, const char *curr, const char *ledger,
     if (!is_dir(grade_path)) return fail(2, "no such grade");
     char courses[MAXN][256]; int nc = 0; if (scan_courses(grade_path, courses, MAXN, &nc) != 0) return fail(2, "no such grade");
     ledger_t *L = read_ledger(ledger); if (!L) return fail(2, "out of memory");
-    int ready = 1; for (int i = 0; i < nc && ready; i++) { const test_t *t = find_test(L, grade, courses[i]); ready = t && test_ok(t); } free(L);
+    int ready = 1; for (int i = 0; i < nc && ready; i++) { const test_t *t = find_test(L, grade, courses[i]); ready = t && test_ok(t); }
+    const final_t *prev = find_final(L, grade);
+    int attempts = prev ? prev->attempts : 0, passed = prev ? final_ok(prev) : 0; free(L);
     if (!ready) return fail(4, "course tests have not passed");
+    if (passed) return fail(8, "the final already passed: no retake needed");
+    const char *set = retake_set(attempts);                                   /* a failed final is retaken on set B (final.B.pdl), then A, alternating */
     char itemfile[PLEN], keyfile[PLEN];
-    if (pf(itemfile, sizeof itemfile, "%s/final.pdl", grade_path) || pf(keyfile, sizeof keyfile, "%s/final.key.pdl", grade_path)) return fail(2, "path too long");
+    if (pf(itemfile, sizeof itemfile, "%s/final%s.pdl", grade_path, set_suffix(set)) || pf(keyfile, sizeof keyfile, "%s/final.key%s.pdl", grade_path, set_suffix(set))) return fail(2, "path too long");
     int correct = 0, total = 0; if (score_files(datadir, ledger, itemfile, keyfile, &correct, &total)) return fail(2, "missing or bad final file");
-    if (!append_row(ledger, "FINAL|%ld|%s|%d|%d\n", (long)time(NULL), grade, correct, total)) return fail(3, "write failed");
+    if (!append_row(ledger, "FINAL|%ld|%s|%d|%d|%s\n", (long)time(NULL), grade, correct, total, set)) return fail(3, "write failed");
+    if (attempts) printf("attempt %d, set %s\n", attempts + 1, set);
     print_final(grade, correct, total); return 0;
 }
 
