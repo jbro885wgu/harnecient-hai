@@ -32,7 +32,7 @@
 
 #define MAXN 256
 #define PLEN 4096
-#define BANKLEN 65536
+#define BANKLEN 262144   /* the bank listing read for scoring: 512 words x up to ~230 bytes fits; a full buffer is refused, never read short */
 
 typedef struct { char word[128], meaning[512]; } define_t;
 typedef struct { char id[128], word[128], opt[4][512]; } item_t;
@@ -184,17 +184,18 @@ static int answer_letter(const taught_t *taught, int nt, const char *word, char 
     return 0;
 }
 static int score_files(const char *datadir, const char *ledger, const char *itemfile, const char *keyfile, int *correct, int *total) {
-    item_t *items = calloc(MAXN, sizeof *items); skey_t *keys = calloc(MAXN, sizeof *keys); taught_t *taught = calloc(MAXN, sizeof *taught);
+    item_t *items = calloc(MAXN, sizeof *items); skey_t *keys = calloc(MAXN, sizeof *keys); taught_t *taught = calloc(HAI_TAUGHT_MAX, sizeof *taught);   /* NOT MAXN: that table silently dropped every word after the 256th (found 2026-12-13, both grades in one ledger) */
     char *bank = malloc(BANKLEN); int ni = 0, nk = 0, ntaught = 0; int rc = 2; *correct = *total = 0;
     if (!items || !keys || !taught || !bank) goto done;
     if (read_items(itemfile, items, MAXN, &ni)) goto done;
     if (read_keys(keyfile, keys, MAXN, &nk)) goto done;
     bank[0] = 0;
     hai_chat_bank(datadir, ledger, bank, BANKLEN);   /* read only: replay, never a chat turn */
+    if (strlen(bank) >= BANKLEN - 2) goto done;       /* a full buffer may have cut the listing: refuse (rc 2), do not score on a short bank */
     for (char *p = bank; *p; ) {                     /* TAUGHT|word|meaning|marked|trust */
         char *nl = strchr(p, '\n'); if (nl) *nl = 0;
         char *f[8]; int nf = split_row(p, f, 8);
-        if (nf >= 4 && !strcmp(f[0], "TAUGHT") && ntaught < MAXN) { cp(taught[ntaught].word, sizeof taught[ntaught].word, f[1]); cp(taught[ntaught].meaning, sizeof taught[ntaught].meaning, f[2]); ntaught++; }
+        if (nf >= 4 && !strcmp(f[0], "TAUGHT") && ntaught < HAI_TAUGHT_MAX) { cp(taught[ntaught].word, sizeof taught[ntaught].word, f[1]); cp(taught[ntaught].meaning, sizeof taught[ntaught].meaning, f[2]); ntaught++; }
         p = nl ? nl + 1 : p + strlen(p);
     }
     for (int i = 0; i < ni; i++) {

@@ -1,0 +1,120 @@
+# hai_school_bothgrades (2026-12-13): grade 1 core and grade 2 core loaded into ONE ledger (one word bank).
+# Hand values: 48 lessons load (exit 0); the ledger holds 288 DEFINE rows (144 + 144, under the 512 cap); a quiz of each grade still scores 6/6 100% PASS from the shared bank; no lesson is refused with exit 7.
+# Control: grade 2 words are not taught before their lesson (a grade 2 quiz before the lessons exits 4, on a fresh ledger).
+# DEBT: absolute paths, like the other hai school cases.
+
+RESULTS | ../results/hai_school_bothgrades.txt
+ENV | LC_ALL | C
+
+CASE    | school-bothgrades
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -I/home/no/Desktop/github/work/#.hai/harnecient-hai/ops | -o | $T/hai_school | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_school.c | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat_core.c
+EXPECT_EXIT | 0 | builds-from-source
+RUN | $T/hai_school | quiz | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/fresh.ledger | grade2-core | Art | unit1
+EXPECT_EXIT | 4 | control-grade-2-quiz-before-its-lesson-is-refused
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade1-core | Art | unit1
+EXPECT_EXIT | 0 | lesson-grade1-core-Art-unit1
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade1-core | Art | unit2
+EXPECT_EXIT | 0 | lesson-grade1-core-Art-unit2
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade1-core | Art | unit3
+EXPECT_EXIT | 0 | lesson-grade1-core-Art-unit3
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade1-core | LunchRecess | unit1
+EXPECT_EXIT | 0 | lesson-grade1-core-LunchRecess-unit1
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade1-core | LunchRecess | unit2
+EXPECT_EXIT | 0 | lesson-grade1-core-LunchRecess-unit2
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade1-core | LunchRecess | unit3
+EXPECT_EXIT | 0 | lesson-grade1-core-LunchRecess-unit3
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade1-core | Math | unit1
+EXPECT_EXIT | 0 | lesson-grade1-core-Math-unit1
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade1-core | Math | unit2
+EXPECT_EXIT | 0 | lesson-grade1-core-Math-unit2
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade1-core | Math | unit3
+EXPECT_EXIT | 0 | lesson-grade1-core-Math-unit3
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade1-core | Music | unit1
+EXPECT_EXIT | 0 | lesson-grade1-core-Music-unit1
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade1-core | Music | unit2
+EXPECT_EXIT | 0 | lesson-grade1-core-Music-unit2
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade1-core | Music | unit3
+EXPECT_EXIT | 0 | lesson-grade1-core-Music-unit3
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade1-core | PE | unit1
+EXPECT_EXIT | 0 | lesson-grade1-core-PE-unit1
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade1-core | PE | unit2
+EXPECT_EXIT | 0 | lesson-grade1-core-PE-unit2
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade1-core | PE | unit3
+EXPECT_EXIT | 0 | lesson-grade1-core-PE-unit3
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade1-core | Reading | unit1
+EXPECT_EXIT | 0 | lesson-grade1-core-Reading-unit1
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade1-core | Reading | unit2
+EXPECT_EXIT | 0 | lesson-grade1-core-Reading-unit2
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade1-core | Reading | unit3
+EXPECT_EXIT | 0 | lesson-grade1-core-Reading-unit3
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade1-core | Science | unit1
+EXPECT_EXIT | 0 | lesson-grade1-core-Science-unit1
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade1-core | Science | unit2
+EXPECT_EXIT | 0 | lesson-grade1-core-Science-unit2
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade1-core | Science | unit3
+EXPECT_EXIT | 0 | lesson-grade1-core-Science-unit3
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade1-core | SocialStudies | unit1
+EXPECT_EXIT | 0 | lesson-grade1-core-SocialStudies-unit1
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade1-core | SocialStudies | unit2
+EXPECT_EXIT | 0 | lesson-grade1-core-SocialStudies-unit2
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade1-core | SocialStudies | unit3
+EXPECT_EXIT | 0 | lesson-grade1-core-SocialStudies-unit3
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade2-core | Art | unit1
+EXPECT_EXIT | 0 | lesson-grade2-core-Art-unit1
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade2-core | Art | unit2
+EXPECT_EXIT | 0 | lesson-grade2-core-Art-unit2
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade2-core | Art | unit3
+EXPECT_EXIT | 0 | lesson-grade2-core-Art-unit3
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade2-core | LunchRecess | unit1
+EXPECT_EXIT | 0 | lesson-grade2-core-LunchRecess-unit1
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade2-core | LunchRecess | unit2
+EXPECT_EXIT | 0 | lesson-grade2-core-LunchRecess-unit2
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade2-core | LunchRecess | unit3
+EXPECT_EXIT | 0 | lesson-grade2-core-LunchRecess-unit3
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade2-core | Math | unit1
+EXPECT_EXIT | 0 | lesson-grade2-core-Math-unit1
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade2-core | Math | unit2
+EXPECT_EXIT | 0 | lesson-grade2-core-Math-unit2
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade2-core | Math | unit3
+EXPECT_EXIT | 0 | lesson-grade2-core-Math-unit3
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade2-core | Music | unit1
+EXPECT_EXIT | 0 | lesson-grade2-core-Music-unit1
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade2-core | Music | unit2
+EXPECT_EXIT | 0 | lesson-grade2-core-Music-unit2
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade2-core | Music | unit3
+EXPECT_EXIT | 0 | lesson-grade2-core-Music-unit3
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade2-core | PE | unit1
+EXPECT_EXIT | 0 | lesson-grade2-core-PE-unit1
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade2-core | PE | unit2
+EXPECT_EXIT | 0 | lesson-grade2-core-PE-unit2
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade2-core | PE | unit3
+EXPECT_EXIT | 0 | lesson-grade2-core-PE-unit3
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade2-core | Reading | unit1
+EXPECT_EXIT | 0 | lesson-grade2-core-Reading-unit1
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade2-core | Reading | unit2
+EXPECT_EXIT | 0 | lesson-grade2-core-Reading-unit2
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade2-core | Reading | unit3
+EXPECT_EXIT | 0 | lesson-grade2-core-Reading-unit3
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade2-core | Science | unit1
+EXPECT_EXIT | 0 | lesson-grade2-core-Science-unit1
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade2-core | Science | unit2
+EXPECT_EXIT | 0 | lesson-grade2-core-Science-unit2
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade2-core | Science | unit3
+EXPECT_EXIT | 0 | lesson-grade2-core-Science-unit3
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade2-core | SocialStudies | unit1
+EXPECT_EXIT | 0 | lesson-grade2-core-SocialStudies-unit1
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade2-core | SocialStudies | unit2
+EXPECT_EXIT | 0 | lesson-grade2-core-SocialStudies-unit2
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade2-core | SocialStudies | unit3
+EXPECT_EXIT | 0 | lesson-grade2-core-SocialStudies-unit3
+RUN | grep | -c | ^DEFINE | $T/both.ledger
+EXPECT_OUT | 288 | ledger-holds-288-definitions-from-both-grades
+RUN | $T/hai_school | quiz | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade1-core | Art | unit1
+EXPECT_OUT | QUIZ grade1-core Art unit1 6/6 100% PASS | quiz-grade1-core-Art-unit1-scores-from-the-shared-bank
+RUN | $T/hai_school | quiz | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade1-core | SocialStudies | unit3
+EXPECT_OUT | QUIZ grade1-core SocialStudies unit3 6/6 100% PASS | quiz-grade1-core-SocialStudies-unit3-scores-from-the-shared-bank
+RUN | $T/hai_school | quiz | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade2-core | Art | unit1
+EXPECT_OUT | QUIZ grade2-core Art unit1 6/6 100% PASS | quiz-grade2-core-Art-unit1-scores-from-the-shared-bank
+RUN | $T/hai_school | quiz | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/both.ledger | grade2-core | SocialStudies | unit3
+EXPECT_OUT | QUIZ grade2-core SocialStudies unit3 6/6 100% PASS | quiz-grade2-core-SocialStudies-unit3-scores-from-the-shared-bank
