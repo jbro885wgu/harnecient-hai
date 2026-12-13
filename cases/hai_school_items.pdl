@@ -1,0 +1,29 @@
+# hai_school_items (2026-12-13): the item generator reproduces the committed grade 1 files from the lessons alone.
+# Hand value: regenerating grade1-core in a scratch copy gives files identical to the committed ones (quizzes, tests, final, readings, sets A and B; only # comment lines may differ).
+# Controls: one mutated generated key differs; a course with 17 terms is refused (exit 3); a missing folder is refused (exit 2).
+# DEBT: absolute paths, like the other hai school cases.
+
+RESULTS | ../results/hai_school_items.txt
+ENV | LC_ALL | C
+
+CASE    | school-items
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -I/home/no/Desktop/github/work/#.hai/harnecient-hai/ops | -o | $T/hai_school_items | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_school_items.c
+EXPECT_EXIT | 0 | builds-with-no-warnings
+RUN | cp | -r | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum/grade1-core | $T/g1
+EXPECT_EXIT | 0 | copy-grade-1
+RUN | $T/hai_school_items | $T/g1 | grade1-core
+EXPECT_EXIT | 0 | generator-runs
+EXPECT_OUT | 8 courses | generator-found-eight-courses
+RUN | diff | -r | -q | -I | ^# | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum/grade1-core | $T/g1
+EXPECT_EXIT | 0 | regenerated-grade-1-is-identical-to-the-committed-files
+RUN | sed | -i | s/^KEY \p u1q1 \p A/KEY \p u1q1 \p B/ | $T/g1/Math/unit1.quiz.key.pdl
+EXPECT_EXIT | 0 | control-mutate-one-key
+RUN | diff | -r | -q | -I | ^# | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum/grade1-core | $T/g1
+EXPECT_EXIT | 1 | control-the-mutated-key-is-seen
+RUN | sed | -i | /^DEFINE \p pattern /d | $T/g1/Art/unit1.lesson.pdl
+EXPECT_EXIT | 0 | control-remove-one-term
+RUN | $T/hai_school_items | $T/g1 | grade1-core
+EXPECT_EXIT | 3 | control-a-course-with-17-terms-is-refused
+RUN | $T/hai_school_items | $T/no-such-folder | grade1-core
+EXPECT_EXIT | 2 | control-a-missing-folder-is-refused
