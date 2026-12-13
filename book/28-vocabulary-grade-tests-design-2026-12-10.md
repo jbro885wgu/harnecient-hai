@@ -76,6 +76,10 @@ chat/curriculum/grade<N>/final.pdl                    final exam items; final.ke
 - **D.** Free worker or script drafts, a script judges, a human reads: stands. In practice the items were made by a deterministic script (not a model) and judged by an independent script; recorded in the commits.
 - **E.** Same words as the lessons (version 1). Now stated on the card ("items use the lesson's own words (version 1)"). Rephrasing stays the next version.
 - **Still the owner's:** a teacher's read of the passages; whether to accept CCSS titles from the unofficial site.
+- **Update 2026-12-13 (later the same day, owner: "grade 2 but u can also do setb for data, dont delay"):**
+  - **C changed:** the final now HAS a retake on set B (`fbfbd86`; the generator that was missing exists now, `0a5d135`, and reproduces all 226 grade 1 files exactly). Grade 1 got its set B final (`01fa0cd`). Case `hai_school_final_retake` 14/14.
+  - **Grade 2 built** (`4fe706e`): 8 courses x 3 units x 6 terms. Lessons by the free worker cline (one job per course, $0.00), items by `hai_school_items`, 608 items judged 0 failures, `hai_school_grade2core` 62/62. Hand fixes (11 cross-course duplicate terms, a rejected LunchRecess draft, two hyphenated terms) are listed in `chat/curriculum/grade2-core/DRAFT-NOTES.md`.
+  - **Not done for grade 2:** standards mapping, a human read of lessons and passages, and a test that loads both grades into one ledger (288 taught words, cap 512).
 
 ## 7. Controls that make a pass mean something (DESIGN; each can fail)
 - **Floor:** a bank with no lessons loaded scores 0 on every quiz, test and final. Otherwise the runner is leaking answers.
