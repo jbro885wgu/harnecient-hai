@@ -1,0 +1,19 @@
+# grade1-core Math course test, SET B (retake, 18 items). GENERATED 2026-12-13 by a script: course offsets +13 +14 +15.
+ITEM | tb1 | addend | a number you add to another number | a shape with three straight sides | a shape with four straight sides | how long something is from end to end
+ITEM | tb2 | sum | a shape with four straight sides | the answer when you add two numbers | how long something is from end to end | how heavy something is when held
+ITEM | tb3 | count | how long something is from end to end | how heavy something is when held | say numbers in order one by one | a tool that tells what time it is
+ITEM | tb4 | more | how heavy something is when held | a tool that tells what time it is | a number you add to another number | a bigger amount than another
+ITEM | tb5 | less | a smaller amount than another | a tool that tells what time it is | a number you add to another number | the answer when you add two numbers
+ITEM | tb6 | equal | a number you add to another number | exactly the same amount as | the answer when you add two numbers | say numbers in order one by one
+ITEM | tb7 | tens | the answer when you add two numbers | say numbers in order one by one | groups of ten ones put together | a bigger amount than another
+ITEM | tb8 | ones | say numbers in order one by one | a bigger amount than another | a smaller amount than another | single units standing all alone
+ITEM | tb9 | difference | the answer when you subtract | a bigger amount than another | a smaller amount than another | exactly the same amount as
+ITEM | tb10 | minus | a smaller amount than another | take away some from a group | exactly the same amount as | groups of ten ones put together
+ITEM | tb11 | place value | exactly the same amount as | groups of ten ones put together | where a digit sits in a number | single units standing all alone
+ITEM | tb12 | digit | groups of ten ones put together | single units standing all alone | the answer when you subtract | a number sign from zero to nine
+ITEM | tb13 | circle | a round shape with no corners | single units standing all alone | the answer when you subtract | take away some from a group
+ITEM | tb14 | triangle | the answer when you subtract | a shape with three straight sides | take away some from a group | where a digit sits in a number
+ITEM | tb15 | rectangle | take away some from a group | where a digit sits in a number | a shape with four straight sides | a number sign from zero to nine
+ITEM | tb16 | length | where a digit sits in a number | a number sign from zero to nine | a round shape with no corners | how long something is from end to end
+ITEM | tb17 | weight | how heavy something is when held | a number sign from zero to nine | a round shape with no corners | a shape with three straight sides
+ITEM | tb18 | clock | a round shape with no corners | a tool that tells what time it is | a shape with three straight sides | a shape with four straight sides
