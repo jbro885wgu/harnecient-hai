@@ -1,0 +1,26 @@
+# grade1-core reading function words (book 29, kaizen 2026-12-13): words a reading passage may use besides the unit terms. Read by the judge only; the chat engine does not read this file.
+this
+passage
+is
+about
+and
+a
+the
+it
+in
+on
+too
+we
+read
+first
+see
+words
+word
+here
+is
+are
+of
+with
+can
+they
+not
