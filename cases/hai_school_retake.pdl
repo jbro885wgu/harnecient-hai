@@ -1,0 +1,27 @@
+# hai_school_retake (2026-12-13): a failed quiz is retaken on the OTHER item set (book 28 section 5); a passed quiz refuses a new attempt (exit 8).
+# Fixture cases/fixtures/school/retake: set A key rotated (attempt 1 = 0 of 2, FAIL), set B key correct (attempt 2 = 2 of 2, PASS, printed "attempt 2, set B").
+# Judge hand values: attempt 1 "QUIZ grade1 Desktop unit1 0/2 0% FAIL" exit 0; attempt 2 "attempt 2, set B" and "QUIZ grade1 Desktop unit1 2/2 100% PASS" exit 0; attempt 3 exit 8 with nothing appended.
+# Control: the ledger's last QUIZ row records set B; a row with set A is present too.
+# DEBT: absolute paths, like the other hai school cases.
+
+RESULTS | ../results/hai_school_retake.txt
+ENV | LC_ALL | C
+
+CASE    | school-retake
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -I/home/no/Desktop/github/work/#.hai/harnecient-hai/ops | -o | $T/hai_school | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_school.c | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat_core.c
+EXPECT_EXIT | 0 | builds-from-source
+
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/retake | $T/rt.ledger | grade1 | Desktop | unit1
+EXPECT_EXIT | 0 | seed-unit1-loads
+RUN | $T/hai_school | quiz | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/retake | $T/rt.ledger | grade1 | Desktop | unit1
+EXPECT_OUT  | QUIZ grade1 Desktop unit1 0/2 0% FAIL | attempt-1-uses-set-A-and-fails
+EXPECT_EXIT | 0 | attempt-1-exit-zero
+RUN | $T/hai_school | quiz | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/retake | $T/rt.ledger | grade1 | Desktop | unit1
+EXPECT_OUT  | attempt 2, set B | attempt-2-says-set-B
+EXPECT_OUT  | QUIZ grade1 Desktop unit1 2/2 100% PASS | attempt-2-passes-on-set-B
+EXPECT_EXIT | 0 | attempt-2-exit-zero
+RUN | $T/hai_school | quiz | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/retake | $T/rt.ledger | grade1 | Desktop | unit1
+EXPECT_EXIT | 8 | passed-unit-refuses-a-third-attempt
+EXPECT_HAS | $T/rt.ledger | \pB | ledger-records-set-B-on-the-retake
+EXPECT_HAS | $T/rt.ledger | \pA | ledger-keeps-set-A-on-the-first-attempt

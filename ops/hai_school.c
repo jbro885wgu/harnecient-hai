@@ -10,13 +10,15 @@
  *   (ITEM | id | word | optA | optB | optC | optD); unitK.quiz.key.pdl (KEY | id | letter);
  *   per course test.pdl/test.key.pdl; per grade final.pdl/final.key.pdl; '#' comments and blank
  *   lines are skipped; rows split on " | " (or "|"); fields trimmed. Ledger rows appended:
- *   DEFINE|ts|word|meaning|lesson  LESSON|ts|grade|course|unit  QUIZ|ts|grade|course|unit|correct|total
- *   TEST|ts|grade|course|correct|total  FINAL|ts|grade|correct|total  PASS|ts|grade   (ts = time(NULL))
+ *   DEFINE|ts|word|meaning|lesson  LESSON|ts|grade|course|unit  QUIZ|ts|grade|course|unit|correct|total|set
+ *   TEST|ts|grade|course|correct|total|set  FINAL|ts|grade|correct|total  PASS|ts|grade   (ts = time(NULL))
+ *   Retakes (book 28 section 5): attempt 1 uses item set A, attempt 2 set B, then they alternate; a passed quiz or
+ *   test refuses a new attempt (exit 8). Set B files: unitK.quiz.B.pdl, unitK.quiz.key.B.pdl, test.B.pdl, test.key.B.pdl.
  * Output: QUIZ grade course unit c/t P% PASS|FAIL ; TEST grade course c/t P% PASS|FAIL ;
  *   FINAL grade c/t P% PASS|FAIL ; PASSED grade | NOT PASSED grade | already loaded ;
  *   report adds status: PASSED | status: NOT PASSED. Errors: one line on stderr.
  * Pass marks: unit quiz 70, course test 75, final 75 (pass when correct*100 >= mark*total); percent integer.
- * Exit: 0 ok, 2 usage or missing file, 3 write failed, 4 prerequisite missing, 6 gate not passed, 7 the lesson would overflow the chat bank (HAI_TAUGHT_MAX; nothing written).
+ * Exit: 0 ok, 2 usage or missing file, 3 write failed, 4 prerequisite missing, 6 gate not passed, 7 the lesson would overflow the chat bank (HAI_TAUGHT_MAX; nothing written), 8 the quiz or test already passed (no retake).
  * Build: gcc -std=gnu11 -Wall -Wextra -O2 -I. -o hai_school ops/hai_school.c ops/hai_chat_core.c */
 #include <stdio.h>
 #include <stdlib.h>
@@ -37,8 +39,8 @@ typedef struct { char id[128], word[128], opt[4][512]; } item_t;
 typedef struct { char id[128], letter[32]; } skey_t;
 typedef struct { char word[128], meaning[512]; } taught_t;
 typedef struct { char grade[64], course[256], unit[64]; } lesson_t;
-typedef struct { char grade[64], course[256], unit[64]; int correct, total; long order; } quiz_t;
-typedef struct { char grade[64], course[256]; int correct, total; long order; } test_t;
+typedef struct { char grade[64], course[256], unit[64]; int correct, total; long order; int attempts; } quiz_t;
+typedef struct { char grade[64], course[256]; int correct, total; long order; int attempts; } test_t;
 typedef struct { char grade[64]; int correct, total; long order; } final_t;
 typedef struct { lesson_t lesson[MAXN]; int nl; quiz_t quiz[MAXN]; int nq; test_t test[MAXN]; int nt; final_t fin[MAXN]; int nf; long seq; } ledger_t;
 
@@ -107,11 +109,11 @@ static void scan_ledger(const char *ledger, ledger_t *L) {
         } else if (!strcmp(f[0], "QUIZ") && nf >= 7) {
             int k = -1; for (int i = 0; i < L->nq; i++) if (!strcmp(L->quiz[i].grade, f[2]) && !strcmp(L->quiz[i].course, f[3]) && !strcmp(L->quiz[i].unit, f[4])) k = i;
             if (k < 0 && L->nq < MAXN) { k = L->nq++; quiz_t *x = &L->quiz[k]; cp(x->grade, sizeof x->grade, f[2]); cp(x->course, sizeof x->course, f[3]); cp(x->unit, sizeof x->unit, f[4]); }
-            if (k >= 0) { L->quiz[k].correct = atoi(f[5]); L->quiz[k].total = atoi(f[6]); L->quiz[k].order = ord; }
+            if (k >= 0) { L->quiz[k].correct = atoi(f[5]); L->quiz[k].total = atoi(f[6]); L->quiz[k].order = ord; L->quiz[k].attempts++; }
         } else if (!strcmp(f[0], "TEST") && nf >= 6) {
             int k = -1; for (int i = 0; i < L->nt; i++) if (!strcmp(L->test[i].grade, f[2]) && !strcmp(L->test[i].course, f[3])) k = i;
             if (k < 0 && L->nt < MAXN) { k = L->nt++; test_t *x = &L->test[k]; cp(x->grade, sizeof x->grade, f[2]); cp(x->course, sizeof x->course, f[3]); }
-            if (k >= 0) { L->test[k].correct = atoi(f[4]); L->test[k].total = atoi(f[5]); L->test[k].order = ord; }
+            if (k >= 0) { L->test[k].correct = atoi(f[4]); L->test[k].total = atoi(f[5]); L->test[k].order = ord; L->test[k].attempts++; }
         } else if (!strcmp(f[0], "FINAL") && nf >= 5) {
             int k = -1; for (int i = 0; i < L->nf; i++) if (!strcmp(L->fin[i].grade, f[2])) k = i;
             if (k < 0 && L->nf < MAXN) { k = L->nf++; final_t *x = &L->fin[k]; cp(x->grade, sizeof x->grade, f[2]); }
@@ -293,16 +295,27 @@ static int verb_lesson(const char *datadir, const char *curr, const char *ledger
     free(defs); return ok ? 0 : fail(3, "write failed");
 }
 
-/* quiz: score a unit's items against hai's own meanings; append QUIZ; print c/t P% PASS|FAIL; a FAIL is still exit 0. */
+/* retake rule (book 28 section 5): attempt 1 uses item set A, attempt 2 uses set B, then they alternate.
+ * set A files are unitK.quiz.pdl / test.pdl; set B files are unitK.quiz.B.pdl / test.B.pdl (and their .key). */
+static const char *retake_set(int attempts) { return (attempts % 2) ? "B" : "A"; }
+static const char *set_suffix(const char *set) { return set[0] == 'B' ? ".B" : ""; }
+
+/* quiz: score a unit's items against hai's own meanings; append QUIZ; print c/t P% PASS|FAIL; a FAIL is still exit 0.
+ * A passed unit refuses a new attempt (exit 8). A retake uses the other item set (see retake_set). */
 static int verb_quiz(const char *datadir, const char *curr, const char *ledger, const char *grade, const char *course, const char *unit) {
     char grade_path[PLEN], course_path[PLEN]; if (!grade_paths(curr, grade, grade_path, course_path, course)) return fail(2, "path too long");
     ledger_t *L = read_ledger(ledger); if (!L) return fail(2, "out of memory");
-    int have = find_lesson(L, grade, course, unit) >= 0; free(L);
+    int have = find_lesson(L, grade, course, unit) >= 0;
+    const quiz_t *prev = find_quiz(L, grade, course, unit);
+    int attempts = prev ? prev->attempts : 0, passed = prev ? quiz_ok(prev) : 0; free(L);
     if (!have) return fail(4, "lesson not loaded");
+    if (passed) return fail(8, "this unit already passed: no retake needed");
+    const char *set = retake_set(attempts);
     char itemfile[PLEN], keyfile[PLEN];
-    if (pf(itemfile, sizeof itemfile, "%s/%s.quiz.pdl", course_path, unit) || pf(keyfile, sizeof keyfile, "%s/%s.quiz.key.pdl", course_path, unit)) return fail(2, "path too long");
+    if (pf(itemfile, sizeof itemfile, "%s/%s.quiz%s.pdl", course_path, unit, set_suffix(set)) || pf(keyfile, sizeof keyfile, "%s/%s.quiz.key%s.pdl", course_path, unit, set_suffix(set))) return fail(2, "path too long");
     int correct = 0, total = 0; if (score_files(datadir, ledger, itemfile, keyfile, &correct, &total)) return fail(2, "missing or bad quiz file");
-    if (!append_row(ledger, "QUIZ|%ld|%s|%s|%s|%d|%d\n", (long)time(NULL), grade, course, unit, correct, total)) return fail(3, "write failed");
+    if (!append_row(ledger, "QUIZ|%ld|%s|%s|%s|%d|%d|%s\n", (long)time(NULL), grade, course, unit, correct, total, set)) return fail(3, "write failed");
+    if (attempts) printf("attempt %d, set %s\n", attempts + 1, set);
     print_quiz(grade, course, unit, correct, total); return 0;
 }
 
@@ -312,12 +325,17 @@ static int verb_test(const char *datadir, const char *curr, const char *ledger, 
     if (!is_dir(course_path)) return fail(2, "no such course");
     char units[MAXN][64]; int nu = 0; if (scan_units(course_path, units, MAXN, &nu) != 0) return fail(2, "no such course");
     ledger_t *L = read_ledger(ledger); if (!L) return fail(2, "out of memory");
-    int have_all = 1; for (int i = 0; i < nu && have_all; i++) have_all = find_lesson(L, grade, course, units[i]) >= 0; free(L);
+    int have_all = 1; for (int i = 0; i < nu && have_all; i++) have_all = find_lesson(L, grade, course, units[i]) >= 0;
+    const test_t *prev = find_test(L, grade, course);
+    int attempts = prev ? prev->attempts : 0, passed = prev ? test_ok(prev) : 0; free(L);
     if (!have_all) return fail(4, "not every unit has a lesson");
+    if (passed) return fail(8, "this course test already passed: no retake needed");
+    const char *set = retake_set(attempts);
     char itemfile[PLEN], keyfile[PLEN];
-    if (pf(itemfile, sizeof itemfile, "%s/test.pdl", course_path) || pf(keyfile, sizeof keyfile, "%s/test.key.pdl", course_path)) return fail(2, "path too long");
+    if (pf(itemfile, sizeof itemfile, "%s/test%s.pdl", course_path, set_suffix(set)) || pf(keyfile, sizeof keyfile, "%s/test.key%s.pdl", course_path, set_suffix(set))) return fail(2, "path too long");
     int correct = 0, total = 0; if (score_files(datadir, ledger, itemfile, keyfile, &correct, &total)) return fail(2, "missing or bad test file");
-    if (!append_row(ledger, "TEST|%ld|%s|%s|%d|%d\n", (long)time(NULL), grade, course, correct, total)) return fail(3, "write failed");
+    if (!append_row(ledger, "TEST|%ld|%s|%s|%d|%d|%s\n", (long)time(NULL), grade, course, correct, total, set)) return fail(3, "write failed");
+    if (attempts) printf("attempt %d, set %s\n", attempts + 1, set);
     print_test(grade, course, correct, total); return 0;
 }
 
