@@ -1,0 +1,70 @@
+# titles3.tsv - grade 3 standard codes, a short paraphrase, and where it came from. 2026-12-13.
+# Format: code<TAB>source<TAB>statement. Source tags: CCSS-page = thecorestandards.org grade 3 pages read by a web-fetch agent (the site calls itself UNOFFICIAL; the statements are the agent's PARAPHRASES of at most 12 words, not quotes); NGSS-listing = nextgenscience.org "Read the Standards" search listing pages 3 and 4, also paraphrased.
+# Check the wording against the official page before any claim. RL.3.8 is omitted (not applicable to literature). The NGSS engineering codes 3-5-ETS1-1 to 3-5-ETS1-3 did NOT appear on the listing pages the agent read, so they are not here.
+3.OA.A.1	CCSS-page	Interpret products of whole numbers as equal groups
+3.OA.A.2	CCSS-page	Interpret whole-number quotients as equal shares or number of groups
+3.OA.A.3	CCSS-page	Solve multiplication and division word problems within 100 using equations and drawings
+3.OA.A.4	CCSS-page	Find the unknown whole number in a multiplication or division equation
+3.OA.B.5	CCSS-page	Apply properties of operations as multiplication and division strategies
+3.OA.B.6	CCSS-page	Understand division as an unknown-factor multiplication problem
+3.OA.C.7	CCSS-page	Fluently multiply and divide within 100; know one-digit products from memory
+3.OA.D.8	CCSS-page	Solve two-step word problems with four operations; assess reasonableness of answers
+3.OA.D.9	CCSS-page	Identify arithmetic patterns and explain them using properties of operations
+3.NBT.A.1	CCSS-page	Round whole numbers to the nearest 10 or 100 using place value
+3.NBT.A.2	CCSS-page	Fluently add and subtract within 1000 using place value and properties
+3.NBT.A.3	CCSS-page	Multiply one-digit whole numbers by multiples of 10
+3.NF.A.1	CCSS-page	Understand unit fractions and a/b as quantities made of equal parts
+3.NF.A.2	CCSS-page	Understand fractions as numbers on a number line; represent them there
+3.NF.A.3	CCSS-page	Explain fraction equivalence and compare fractions by reasoning about size
+3.MD.A.1	CCSS-page	Tell and write time to the nearest minute; solve time-interval word problems
+3.MD.A.2	CCSS-page	Measure liquid volumes and masses in g, kg, L; solve one-step word problems
+3.MD.B.3	CCSS-page	Draw scaled picture and bar graphs; solve how many more or less problems
+3.MD.B.4	CCSS-page	Measure lengths to halves and fourths of an inch; show data on line plots
+3.MD.C.5	CCSS-page	Recognize area as a plane-figure attribute; understand unit-square measurement
+3.MD.C.6	CCSS-page	Measure areas by counting unit squares in standard and improvised units
+3.MD.C.7	CCSS-page	Relate area to multiplication and addition of whole-number rectangle sides
+3.MD.D.8	CCSS-page	Solve perimeter problems for polygons, including finding unknown side lengths
+3.G.A.1	CCSS-page	Understand shape categories share attributes; rhombuses, rectangles, squares are quadrilaterals
+3.G.A.2	CCSS-page	Partition shapes into equal-area parts; express each part as a unit fraction
+RL.3.1	CCSS-page	Ask and answer questions, citing the text as the basis for answers
+RL.3.2	CCSS-page	Recount fables, folktales, and myths; state the central message or lesson
+RL.3.3	CCSS-page	Describe story characters and explain how their actions drive the events
+RL.3.4	CCSS-page	Determine word and phrase meanings, distinguishing literal from nonliteral language
+RL.3.5	CCSS-page	Refer to parts of stories, dramas, and poems using terms like chapter and stanza
+RL.3.6	CCSS-page	Distinguish own point of view from the narrator's or characters' points of view
+RL.3.7	CCSS-page	Explain how illustrations contribute to what the words convey in a story
+RL.3.9	CCSS-page	Compare themes, settings, and plots of stories by the same author
+RL.3.10	CCSS-page	By year end, read literature in the grades 2-3 complexity band proficiently
+RI.3.1	CCSS-page	Ask and answer questions, citing the text as the basis for answers
+RI.3.2	CCSS-page	Determine the main idea and recount key details that support it
+RI.3.3	CCSS-page	Describe links among events, ideas, or steps using time, sequence, cause and effect language
+RI.3.4	CCSS-page	Determine meanings of general academic and domain-specific words in a text
+RI.3.5	CCSS-page	Use text features and search tools to locate topic information efficiently
+RI.3.6	CCSS-page	Distinguish own point of view from the author's point of view
+RI.3.7	CCSS-page	Use information from illustrations and words to demonstrate understanding
+RI.3.8	CCSS-page	Describe the logical connection between particular sentences and paragraphs
+RI.3.9	CCSS-page	Compare and contrast key points and details in two texts on one topic
+RI.3.10	CCSS-page	By year end, read informational texts in the grades 2-3 band proficiently
+RF.3.3	CCSS-page	Know and apply grade-level phonics and word analysis skills to decode words
+RF.3.4	CCSS-page	Read with sufficient accuracy and fluency to support comprehension
+L.3.1	CCSS-page	Demonstrate command of standard English grammar and usage in writing or speaking
+L.3.2	CCSS-page	Demonstrate command of standard capitalization, punctuation, and spelling in writing
+L.3.3	CCSS-page	Use knowledge of language and its conventions when writing, speaking, reading, listening
+L.3.4	CCSS-page	Determine or clarify meanings of unknown and multiple-meaning words and phrases
+L.3.5	CCSS-page	Demonstrate understanding of figurative language, word relationships, and nuances
+L.3.6	CCSS-page	Acquire and use grade-appropriate conversational, academic, and domain-specific words
+3-PS2-1	NGSS-listing	Plan and investigate effects of balanced and unbalanced forces on object motion
+3-PS2-2	NGSS-listing	Observe or measure motion to show a pattern can predict future motion
+3-PS2-3	NGSS-listing	Ask cause-and-effect questions about electric or magnetic interactions at a distance
+3-PS2-4	NGSS-listing	Define a design problem solvable with scientific ideas about magnets
+3-LS1-1	NGSS-listing	Develop models showing all organisms' birth, growth, reproduction, and death
+3-LS2-1	NGSS-listing	Argue that some animal groups help members survive
+3-LS3-1	NGSS-listing	Analyze data showing traits are inherited and vary within groups of organisms
+3-LS3-2	NGSS-listing	Use evidence that the environment can influence traits
+3-LS4-1	NGSS-listing	Analyze fossil data about organisms and environments that lived long ago
+3-LS4-2	NGSS-listing	Use evidence to explain how trait variation aids survival, mating, reproduction
+3-LS4-3	NGSS-listing	Argue with evidence how well organisms survive in a given habitat
+3-LS4-4	NGSS-listing	Make a claim on a solution's merit when environmental change affects organisms
+3-ESS2-1	NGSS-listing	Represent weather data in tables and graphs describing typical seasonal conditions
+3-ESS2-2	NGSS-listing	Combine information to describe climates in different regions of the world
+3-ESS3-1	NGSS-listing	Make a claim on a design that reduces weather-hazard impacts
