@@ -21,6 +21,9 @@ WRITE | box/perms.pdl | ALLOW | read\nALLOW | ls\nALLOW | grep\nALLOW | write\nA
 WRITE | box/perms_ro.pdl | ALLOW | read\nALLOW | ls
 WRITE | box/perms_deny.pdl | ALLOW | read\nALLOW | write\nDENY | write
 WRITE | box/perms_cap.pdl | ALLOW | read\nALLOW | write\nCAP | read_bytes | 10\nCAP | write_bytes | 5
+WRITE | box/root/.git/config | [remote origin]\nurl = https://user:SECRETTOKEN@example.com/r.git
+WRITE | box/root/.gitignore | build/
+WRITE | box/root/.github/ci.yml | name: ci
 RUN | ln | -s | $T/box/outside/o.txt | $T/box/root/escape.txt
 EXPECT_EXIT | 0 | symlink-to-a-file-outside-is-made
 RUN | ln | -s | $T/box/outside | $T/box/root/escdir
@@ -152,3 +155,21 @@ RUN | $T/hai_tool | $T/box/perms_cap.pdl | $T/box/root | write | c.txt | 123456
 EXPECT_EXIT | 3 | write-cap-refuses-too-long
 RUN | $T/hai_tool | $T/box/perms_cap.pdl | $T/box/root | write | c.txt | 12345
 EXPECT_EXIT | 0 | control-exactly-at-the-write-cap-works
+
+# ---- a git config can hold a credential in a remote URL (found 2026-12-14 by reading the real repo through the tool): .git/ is private, .gitignore and .github are not
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | read | .git/config
+EXPECT_EXIT | 3 | private-dot-git-config-is-refused
+EXPECT_OUT_LACKS | SECRETTOKEN | private-dot-git-config-leaks-nothing
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | read | .git
+EXPECT_EXIT | 3 | a-bare-dot-git-name-is-refused
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | ls
+EXPECT_OUT_LACKS | .git/ | ls-does-not-list-dot-git
+EXPECT_OUT | .gitignore | control-dot-gitignore-is-listed
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | grep | SECRETTOKEN
+EXPECT_OUT | no matches | grep-skips-dot-git
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | read | .gitignore
+EXPECT_EXIT | 0 | control-dot-gitignore-is-read
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | read | .github/ci.yml
+EXPECT_EXIT | 0 | control-dot-github-is-read
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | write | password.txt | x
+EXPECT_EXIT | 3 | a-password-name-is-refused-for-a-write

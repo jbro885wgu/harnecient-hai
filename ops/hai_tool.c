@@ -62,7 +62,7 @@ static int ioerr(const char *what) { printf("ERROR %s: %s\n", what, strerror(err
 static char *trim(char *s) { while (*s == ' ' || *s == '\t') s++; char *e = s + strlen(s); while (e > s && (e[-1] == '\n' || e[-1] == '\r' || e[-1] == ' ' || e[-1] == '\t')) *--e = 0; return s; }
 
 static void default_deny(void) {
-    static const char *const d[] = { "xyzfs/users", ".env", "wallet", "passphrase", "id_rsa", "id_ed25519", ".pem", ".key", "secret", "credential", "providers.json", ".ssh", "api_key", "apikey", NULL };
+    static const char *const d[] = { "xyzfs/users", ".env", "wallet", "passphrase", "id_rsa", "id_ed25519", ".pem", ".key", "secret", "credential", "providers.json", ".ssh", "api_key", "apikey", ".git/", "password", ".netrc", ".npmrc", ".pypirc", "private_key", NULL };
     for (int i = 0; d[i] && g_ndeny < MAXDENY; i++) snprintf(g_deny[g_ndeny++], sizeof g_deny[0], "%s", d[i]);
 }
 static int load_perms(const char *path) {
@@ -95,9 +95,10 @@ static int allowed(const char *verb) {
     return 0;
 }
 static int has_denied(const char *s) {                       /* case-insensitive substring test against every deny name */
-    char low[PL]; size_t n = strlen(s); if (n >= sizeof low) n = sizeof low - 1;
+    char low[PL]; size_t n = strlen(s); if (n >= sizeof low - 1) n = sizeof low - 2;
     for (size_t i = 0; i < n; i++) low[i] = (char)tolower((unsigned char)s[i]);
-    low[n] = 0;
+    low[n++] = '/'; low[n] = 0;         /* a trailing slash is appended so a bare ".git" folder name matches the ".git/" deny name */
+
     for (int i = 0; i < g_ndeny; i++) {
         char d[128]; size_t m = strlen(g_deny[i]); for (size_t k = 0; k <= m; k++) d[k] = (char)tolower((unsigned char)g_deny[i][k]);
         if (strstr(low, d)) return 1;
