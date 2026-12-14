@@ -355,6 +355,64 @@ static int is_stop(const char *dir, const char *w) {
     fclose(f); return hit;
 }
 
+/* 2026-12-13 conversation fixes (found by the status deck: the talk check only measured recall, open turns went wrong).
+ * first_person: a reply that starts with I / my / me / we is a statement about the PERSON, not what a word means ("my name is Sam" was stored as the meaning of "today").
+ * reasoning_question: a why / how / when / where / who / which / can-you question that is NOT a request for a definition (no explain, what, tell, mean, define, describe, about):
+ *   hai can only say what words mean, so it must say so instead of quoting a word it happened to match ("why do plants need water" answered about "need"). */
+static int first_person(const char *tok) {
+    static const char *const fp[] = { "my", "i", "im", "me", "we", "mine", NULL };
+    for (int i = 0; fp[i]; i++) if (strcmp(tok, fp[i]) == 0) return 1;
+    return 0;
+}
+static int reasoning_question(char toks[][64], int nt) {
+    static const char *const lead[] = { "why", "how", "when", "where", "who", "which", "can", "could", "would", "should", NULL };
+    static const char *const defn[] = { "explain", "what", "whats", "tell", "mean", "means", "meaning", "define", "describe", "about", NULL };
+    int is_lead = 0;
+    for (int i = 0; lead[i] && nt > 0; i++) if (strcmp(toks[0], lead[i]) == 0) is_lead = 1;
+    if (!is_lead) return 0;
+    for (int t = 0; t < nt; t++) for (int i = 0; defn[i]; i++) if (strcmp(toks[t], defn[i]) == 0) return 0;
+    return 1;
+}
+/* TOOL calc (a PURE function: no process is run, nothing is written; hai still never executes a command from chat). Two whole numbers (up to 9 digits) and an operator, as a word
+ * (add plus, minus subtract, times multiply, divide divided) or a symbol between the numbers (3+4, 7*8, 9/3, 10-2). Returns 1 and the answer sentence in out, else 0. */
+static int hai_calc(const char *clean, char toks[][64], int nt, char *out, size_t n) {
+    long long v[2]; int nv = 0;
+    for (int t = 0; t < nt; t++) {
+        int dig = toks[t][0] != 0; for (const char *c = toks[t]; *c; c++) if (!isdigit((unsigned char)*c)) dig = 0;
+        if (!dig) continue;
+        if (strlen(toks[t]) > 9) return 0;
+        if (nv < 2) v[nv] = atoll(toks[t]);
+        nv++;
+    }
+    if (nv != 2) return 0;
+    char op = 0; int from = 0;
+    for (int t = 0; t < nt && !op; t++) {
+        const char *w = toks[t];
+        if (!strcmp(w, "add") || !strcmp(w, "plus") || !strcmp(w, "added")) op = '+';
+        else if (!strcmp(w, "minus") || !strcmp(w, "subtract") || !strcmp(w, "subtracted")) { op = '-'; for (int u = 0; u < nt; u++) if (!strcmp(toks[u], "from")) from = 1; }
+        else if (!strcmp(w, "times") || !strcmp(w, "multiply") || !strcmp(w, "multiplied")) op = '*';
+        else if (!strcmp(w, "divide") || !strcmp(w, "divided")) op = '/';
+    }
+    if (!op) {                                              /* a symbol straight between the two numbers: 3+4, 7 * 8 */
+        for (const char *p = clean; *p && !op; p++) {
+            if (!isdigit((unsigned char)*p)) continue;
+            while (isdigit((unsigned char)*p)) p++;
+            while (*p == ' ') p++;
+            if ((*p == '+' || *p == '-' || *p == '*' || *p == '/') ) { const char *q = p + 1; while (*q == ' ') q++; if (isdigit((unsigned char)*q)) op = *p; }
+            if (!op) { if (!*p) break; p--; }
+        }
+    }
+    if (!op) return 0;
+    long long a = v[0], b = v[1]; if (from) { long long t = a; a = b; b = t; }   /* "subtract 3 from 10" is 10 - 3 */
+    static const char *const nm[] = { "plus", "minus", "times", "divided by" };
+    const char *oname = op == '+' ? nm[0] : op == '-' ? nm[1] : op == '*' ? nm[2] : nm[3];
+    if (op == '/' && b == 0) { snprintf(out, n, "I cannot divide %lld by zero.", a); return 1; }
+    if (op == '/' && a % b != 0) { snprintf(out, n, "%lld divided by %lld is %lld with %lld left over.", a, b, a / b, a % b); return 1; }
+    long long r = op == '+' ? a + b : op == '-' ? a - b : op == '*' ? a * b : a / b;
+    snprintf(out, n, "%lld %s %lld is %lld.", a, oname, b, r);
+    return 1;
+}
+
 int hai_chat_turn(const char *datadir, const char *ledger, const char *input, char *out, size_t out_len) {
     static concept_t cs[MAXC]; static reply_t rs[MAXC]; static next_t ns[64];
     static ledger_t L;
@@ -419,6 +477,20 @@ int hai_chat_turn(const char *datadir, const char *ledger, const char *input, ch
     if (best >= 0) snprintf(reply_id, sizeof reply_id, "%s", cs[best].reply);
     if (strcmp(L.state, "await_name") == 0 && strcmp(action, "store_name") == 0) snprintf(reply_id, sizeof reply_id, "r_named");
     if (strcmp(L.state, "done") == 0) snprintf(reply_id, sizeof reply_id, "r_done");
+    {   /* 2026-12-13 names: "what is my name" was stored AS the name ("Nice to meet you, what."). A question or a filler-led reply is not a name; "my name is X" stores X; "what is my name" recalls it. */
+        int my_name_is = nt >= 4 && !strcmp(toks[0], "my") && !strcmp(toks[1], "name") && !strcmp(toks[2], "is");
+        int ask_my_name = nt >= 3 && !strcmp(toks[nt - 2], "my") && !strcmp(toks[nt - 1], "name") && (!strcmp(toks[0], "what") || !strcmp(toks[0], "whats") || !strcmp(toks[0], "who"));
+        if (strcmp(L.state, "await_name") == 0 && strcmp(action, "store_name") == 0) {
+            if (my_name_is) snprintf(typed, sizeof typed, "%s", toks[3]);
+            else if (ask_my_name || (nt > 1 && (looks_like_question(clean) || is_stop(datadir, toks[0])))) { snprintf(action, sizeof action, "none"); typed[0] = 0; snprintf(reply_id, sizeof reply_id, "r_ask_name"); snprintf(to, sizeof to, "await_name"); }
+        } else if (strcmp(L.state, "await_name") != 0 && strcmp(L.state, "done") != 0 && strcmp(L.state, "await_meaning") != 0) {
+            if (my_name_is) { snprintf(action, sizeof action, "store_name"); snprintf(typed, sizeof typed, "%s", toks[3]); snprintf(reply_id, sizeof reply_id, "r_named"); snprintf(to, sizeof to, "%s", L.state); }
+            else if (ask_my_name) {
+                if (L.name[0]) { snprintf(reply_id, sizeof reply_id, "r_yourname"); snprintf(action, sizeof action, "none"); snprintf(to, sizeof to, "%s", L.state); }
+                else { snprintf(reply_id, sizeof reply_id, "r_noname"); snprintf(action, sizeof action, "none"); snprintf(to, sizeof to, "await_name"); }
+            }
+        }
+    }
 
     /* the teach loop: a pending question is answered; a taught word is recognised; an unknown content word is asked about */
     char tword[64] = "", tmean[200] = "", ov_concept[96] = "";
@@ -430,11 +502,16 @@ int hai_chat_turn(const char *datadir, const char *ledger, const char *input, ch
             snprintf(ov_concept, sizeof ov_concept, "teach"); concept = ov_concept;
             snprintf(to, sizeof to, "idle");
             if (nt == 1 && strcmp(toks[0], "skip") == 0) { snprintf(reply_id, sizeof reply_id, "r_skipped"); snprintf(action, sizeof action, "none"); typed[0] = 0; conf = 0; }
+            else if (nt > 0 && first_person(toks[0])) { snprintf(reply_id, sizeof reply_id, "r_not_meaning"); snprintf(action, sizeof action, "ask_word"); snprintf(typed, sizeof typed, "%s", tword); conf = 0; snprintf(to, sizeof to, "await_meaning"); }   /* a statement about the person is not what the word means */
             else if (looks_like_question(clean)) { snprintf(reply_id, sizeof reply_id, "r_ask_meaning"); snprintf(action, sizeof action, "ask_word"); snprintf(typed, sizeof typed, "%s", tword); conf = 0; snprintf(to, sizeof to, "await_meaning"); }   /* ask_word keeps the word pending: with action none the replay dropped it and "skip" was answered as a taught word (found by the dialogue check, 2026-12-13) */
             else { snprintf(reply_id, sizeof reply_id, "r_learned"); snprintf(action, sizeof action, "store_meaning"); snprintf(typed, sizeof typed, "%s", tword); snprintf(tmean, sizeof tmean, "%s", clean); conf = 100; }
             if (strcmp(action, "store_meaning") == 0) snprintf(why, sizeof why, "I asked what \"%s\" means, so I stored your whole answer as its meaning (certain: you told me)", tword);
-            else if (strcmp(to, "await_meaning") == 0) snprintf(why, sizeof why, "I asked what \"%s\" means, and you asked a question instead: a question is not a meaning, so I stored nothing and asked again", tword);
+            else if (strcmp(to, "await_meaning") == 0) snprintf(why, sizeof why, "I asked what \"%s\" means, and you gave a question or a statement about yourself instead: that is not a meaning, so I stored nothing and kept asking", tword);
             else snprintf(why, sizeof why, "I asked what \"%s\" means and you passed, so nothing was stored", tword);
+        } else if (hai_calc(clean, toks, nt, tmean, sizeof tmean)) {      /* TOOL calc: two numbers and an operator are computed, not looked up (pure function, logged as tool:calc) */
+            snprintf(tword, sizeof tword, "calc"); snprintf(ov_concept, sizeof ov_concept, "tool:calc"); concept = ov_concept;
+            snprintf(reply_id, sizeof reply_id, "r_said"); snprintf(to, sizeof to, "%s", L.state); snprintf(action, sizeof action, "none"); typed[0] = 0; conf = 100;
+            snprintf(why, sizeof why, "two numbers and an operator: I computed it with the calc tool (a pure function, nothing was run)");
         } else {
             int ncontent = 0; for (int t = 0; t < nt; t++) if (!is_stop(datadir, toks[t])) ncontent++;
             int hit_idx = -1, hits = 0, marked_hit = 0, best_key = 0;
@@ -460,7 +537,12 @@ int hai_chat_turn(const char *datadir, const char *ledger, const char *input, ch
                 if (on && !is_stop(datadir, toks[t])) bcontent++;
                 if (strcmp(toks[t], cs[best].id) == 0) cmd_named = 1;
             }
-            if (hit_idx >= 0 && (cmd_named ? hits > best_hits : hits >= bcontent)) {      /* a taught word beats a weaker or equal built-in match */
+            if (hit_idx >= 0 && best < 0 && reasoning_question(toks, nt)) {      /* a why or how question is not a definition request: say so, name the one word I know */
+                snprintf(tword, sizeof tword, "%s", L.taught[hit_idx].word); snprintf(tmean, sizeof tmean, "%s", L.taught[hit_idx].meaning);
+                snprintf(ov_concept, sizeof ov_concept, "limit"); concept = ov_concept;
+                snprintf(reply_id, sizeof reply_id, "r_limit"); snprintf(to, sizeof to, "%s", L.state); snprintf(action, sizeof action, "none"); typed[0] = 0; conf = 0;
+                snprintf(why, sizeof why, "this is a why or how question, not a request for a meaning: I can only say what words mean, so I said that and named the one taught word I found, \"%s\"", tword);
+            } else if (hit_idx >= 0 && (cmd_named ? hits > best_hits : hits >= bcontent)) {      /* a taught word beats a weaker or equal built-in match */
                 snprintf(tword, sizeof tword, "%s", L.taught[hit_idx].word); snprintf(tmean, sizeof tmean, "%s", L.taught[hit_idx].meaning);
                 snprintf(ov_concept, sizeof ov_concept, "taught:%s", tword); concept = ov_concept;
                 snprintf(reply_id, sizeof reply_id, "r_taught"); snprintf(to, sizeof to, "%s", L.state);

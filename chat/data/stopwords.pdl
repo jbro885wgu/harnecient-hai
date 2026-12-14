@@ -79,3 +79,17 @@ STOP | am
 STOP | us
 STOP | he
 STOP | she
+STOP | today
+STOP | tomorrow
+STOP | yesterday
+STOP | tonight
+STOP | yes
+STOP | okay
+STOP | ok
+STOP | thanks
+STOP | thank
+STOP | sorry
+STOP | maybe
+STOP | really
+STOP | still
+STOP | also

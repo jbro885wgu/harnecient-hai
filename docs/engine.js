@@ -146,6 +146,70 @@
   function clean1(s) { return String(s == null ? "" : s).replace(/[|\r\n]/g, " "); }
   function slashes(s) { return s.replace(/[|\n]/g, "/"); }
 
+  // 2026-12-13: ports of the C engine's conversation helpers (ops/hai_chat_core.c); the parity case hai_web_parity holds the two together.
+  function looksLikeQuestion(s) {
+    var n = s.replace(/[ \t]+$/, "");
+    if (n.length > 0 && n.charAt(n.length - 1) === "?") return true;
+    var first = (/^[ \t]*([^ \t?]*)/.exec(s)[1] || "").toLowerCase().slice(0, 31);
+    return ["what", "who", "whom", "whose", "which", "where", "when", "why", "how", "is", "are", "am", "was", "were", "do", "does", "did", "can", "could", "would", "should", "will"].indexOf(first) >= 0;
+  }
+  function firstPerson(tok) { return ["my", "i", "im", "me", "we", "mine"].indexOf(tok) >= 0; }
+  function reasoningQuestion(toks) {
+    if (!toks.length || ["why", "how", "when", "where", "who", "which", "can", "could", "would", "should"].indexOf(toks[0]) < 0) return false;
+    var defn = ["explain", "what", "whats", "tell", "mean", "means", "meaning", "define", "describe", "about"];
+    for (var t = 0; t < toks.length; t++) if (defn.indexOf(toks[t]) >= 0) return false;
+    return true;
+  }
+  // how many tokens a taught word covers from token t (0 = none); a plural ("s" or "es") may sit on any word; exact is false when a plural was used
+  function taughtSpan(toks, t, word) {
+    var parts = word.split(" ").filter(function (p) { return p.length; }), n = 0, exact = true;
+    for (var i = 0; i < parts.length; i++) {
+      if (t + n >= toks.length) return { sp: 0, exact: true };
+      var tk = toks[t + n], p = parts[i];
+      if (tk !== p) {
+        if (!(tk.indexOf(p) === 0 && (tk.slice(p.length) === "s" || tk.slice(p.length) === "es"))) return { sp: 0, exact: true };
+        exact = false;
+      }
+      n++;
+    }
+    return { sp: n, exact: exact };
+  }
+  // TOOL calc: a pure function (nothing is run): two whole numbers and an operator word or symbol; "" when it does not apply
+  function calc(clean, toks) {
+    var v = [], i, t;
+    for (t = 0; t < toks.length; t++) {
+      if (!/^[0-9]+$/.test(toks[t])) continue;
+      if (toks[t].length > 9) return "";
+      if (v.length < 2) v.push(BigInt(toks[t]));
+    }
+    var nums = toks.filter(function (x) { return /^[0-9]+$/.test(x); }).length;
+    if (nums !== 2) return "";
+    var op = "", from = false;
+    for (t = 0; t < toks.length && !op; t++) {
+      var w = toks[t];
+      if (w === "add" || w === "plus" || w === "added") op = "+";
+      else if (w === "minus" || w === "subtract" || w === "subtracted") { op = "-"; from = toks.indexOf("from") >= 0; }
+      else if (w === "times" || w === "multiply" || w === "multiplied") op = "*";
+      else if (w === "divide" || w === "divided") op = "/";
+    }
+    if (!op) {
+      for (var p = 0; p < clean.length && !op; p++) {
+        if (!/[0-9]/.test(clean.charAt(p))) continue;
+        while (p < clean.length && /[0-9]/.test(clean.charAt(p))) p++;
+        while (clean.charAt(p) === " ") p++;
+        if (p < clean.length && "+-*/".indexOf(clean.charAt(p)) >= 0) { var q = p + 1; while (clean.charAt(q) === " ") q++; if (/[0-9]/.test(clean.charAt(q))) op = clean.charAt(p); }
+        if (!op) { if (p >= clean.length) break; p--; }
+      }
+    }
+    if (!op) return "";
+    var a = v[0], b = v[1]; if (from) { var s = a; a = b; b = s; }
+    var oname = op === "+" ? "plus" : op === "-" ? "minus" : op === "*" ? "times" : "divided by";
+    if (op === "/" && b === 0n) return "I cannot divide " + a + " by zero.";
+    if (op === "/" && a % b !== 0n) return a + " divided by " + b + " is " + (a / b) + " with " + (a % b) + " left over.";
+    var r = op === "+" ? a + b : op === "-" ? a - b : op === "*" ? a * b : a / b;
+    return a + " " + oname + " " + b + " is " + r + ".";
+  }
+
   function turn(data, ledger, input, now) {
     var clean = clean1(input);
     if (clean.length > data.rules.input_max) clean = clean.slice(0, data.rules.input_max);
@@ -183,6 +247,20 @@
     var replyId = best >= 0 ? data.concepts[best].reply : "r_fallback";
     if (st.state === "await_name" && action === "store_name") replyId = "r_named";
     if (st.state === "done") replyId = "r_done";
+    {   // names (2026-12-13): a question is not a name; "my name is X" stores X; "what is my name" recalls it (mirrors the C engine)
+      var myNameIs = nt >= 4 && toks[0] === "my" && toks[1] === "name" && toks[2] === "is";
+      var askMyName = nt >= 3 && toks[nt - 2] === "my" && toks[nt - 1] === "name" && (toks[0] === "what" || toks[0] === "whats" || toks[0] === "who");
+      if (st.state === "await_name" && action === "store_name") {
+        if (myNameIs) typed = toks[3];
+        else if (askMyName || (nt > 1 && (looksLikeQuestion(clean) || data.stops[toks[0]]))) { action = "none"; typed = ""; replyId = "r_ask_name"; to = "await_name"; }
+      } else if (st.state !== "await_name" && st.state !== "done" && st.state !== "await_meaning") {
+        if (myNameIs) { action = "store_name"; typed = toks[3]; replyId = "r_named"; to = st.state; }
+        else if (askMyName) {
+          if (st.name) { replyId = "r_yourname"; action = "none"; to = st.state; }
+          else { replyId = "r_noname"; action = "none"; to = "await_name"; }
+        }
+      }
+    }
 
     var tword = "", tmean = "";
     if (rule(data, "teach_enabled", 0) > 0 && st.state !== "await_name" && st.state !== "done") {
@@ -191,17 +269,36 @@
       if (st.state === "await_meaning" && st.pending) {
         tword = st.pending; concept = "teach"; to = "idle";
         if (nt === 1 && toks[0] === "skip") { replyId = "r_skipped"; action = "none"; typed = ""; conf = 0; }
+        else if (nt > 0 && firstPerson(toks[0])) { replyId = "r_not_meaning"; action = "ask_word"; typed = tword; conf = 0; to = "await_meaning"; }
+        else if (looksLikeQuestion(clean)) { replyId = "r_ask_meaning"; action = "ask_word"; typed = tword; conf = 0; to = "await_meaning"; }
         else { replyId = "r_learned"; action = "store_meaning"; typed = tword; tmean = clean; conf = 100; }
         if (action === "store_meaning") why = 'I asked what "' + tword + '" means, so I stored your whole answer as its meaning (certain: you told me)';
+        else if (to === "await_meaning") why = 'I asked what "' + tword + '" means, and you gave a question or a statement about yourself instead: that is not a meaning, so I stored nothing and kept asking';
         else why = 'I asked what "' + tword + '" means and you passed, so nothing was stored';
+      } else if ((tmean = calc(clean, toks)) !== "") {   // TOOL calc: two numbers and an operator are computed, not looked up
+        tword = "calc"; concept = "tool:calc"; replyId = "r_said"; to = st.state; action = "none"; typed = ""; conf = 100;
+        why = "two numbers and an operator: I computed it with the calc tool (a pure function, nothing was run)";
       } else {
         var ncontent = 0; for (t = 0; t < nt; t++) if (!data.stops[toks[t]]) ncontent++;
-        var hitIdx = -1, hits2 = 0, markedHit = false;
-        for (t = 0; t < nt; t++) for (k = 0; k < st.taught.length; k++) if (toks[t] === st.taught[k].word) {
-          hits2++; if (hitIdx < 0) hitIdx = k;
-          if (st.marked.indexOf(toks[t]) >= 0) markedHit = true;
+        var hitIdx = -1, hits2 = 0, markedHit = false, bestKey = 0;
+        for (t = 0; t < nt; t++) for (k = 0; k < st.taught.length; k++) {
+          var spn = taughtSpan(toks, t, st.taught[k].word);
+          if (!spn.sp) continue;
+          var key = 2 * spn.sp + (spn.exact ? 1 : 0);
+          if (key > bestKey) { bestKey = key; hitIdx = k; hits2 = 0; markedHit = false; }
+          if (key === bestKey) { hits2++; if (st.marked.indexOf(st.taught[k].word) >= 0) markedHit = true; }
         }
-        if (hitIdx >= 0 && hits2 >= bestHits) {
+        var bcontent = 0, cmdNamed = false;
+        if (best >= 0) for (t = 0; t < nt; t++) {
+          var on = data.concepts[best].words.indexOf(toks[t]) >= 0 || aliased(data.concepts[best].id, toks[t]);
+          if (on && !data.stops[toks[t]]) bcontent++;
+          if (toks[t] === data.concepts[best].id) cmdNamed = true;
+        }
+        if (hitIdx >= 0 && best < 0 && reasoningQuestion(toks)) {   // a why or how question is not a definition request: say so, name the one word I know
+          tword = st.taught[hitIdx].word; tmean = st.taught[hitIdx].meaning;
+          concept = "limit"; replyId = "r_limit"; to = st.state; action = "none"; typed = ""; conf = 0;
+          why = 'this is a why or how question, not a request for a meaning: I can only say what words mean, so I said that and named the one taught word I found, "' + tword + '"';
+        } else if (hitIdx >= 0 && (cmdNamed ? hits2 > bestHits : hits2 >= bcontent)) {
           tword = st.taught[hitIdx].word; tmean = st.taught[hitIdx].meaning;
           concept = "taught:" + tword; replyId = "r_taught"; to = st.state;
           for (k = 0; k < st.say.length; k++) if (st.say[k].word === tword) { replyId = "r_said"; tmean = st.say[k].text; }

@@ -1,0 +1,74 @@
+# hai_chat_conversation (2026-12-13): open conversation turns, found by the status deck. Step 1: do not ask about filler words, do not store a statement about the person
+# as a word's meaning, do not store a question as the person's name, remember and recall the name. Step 2: a why or how question is not a definition request: say so.
+# Step 3: tool calc: two numbers and an operator are computed (a pure function, logged as tool:calc in the TURN row).
+# Hand values: 3 plus 4 is 7; 12 minus 5 is 7; 7 times 8 is 56; 10 divided by 4 is 2 with 2 left over; 3 plus 5 is 8 (not hard-coded); 10 minus 3 for "subtract 3 from 10".
+# Controls: a real meaning IS still stored; "what is a need", "can you explain plant" and "tell me about plants" are still answered as taught words; "I have 3 apples" is not arithmetic.
+# DEBT: absolute paths, like the other hai school cases.
+
+RESULTS | ../results/hai_chat_conversation.txt
+ENV | LC_ALL | C
+
+CASE    | chat-conversation
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -I/home/no/Desktop/github/work/#.hai/harnecient-hai/ops | -o | $T/hai_school | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_school.c | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat_core.c
+EXPECT_EXIT | 0 | school-builds
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -I/home/no/Desktop/github/work/#.hai/harnecient-hai/ops | -o | $T/hai_chat | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat.c | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat_core.c
+EXPECT_EXIT | 0 | chat-builds
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/chatconv | $T/c.ledger | grade1 | Desktop | unit1
+EXPECT_EXIT | 0 | lesson-loads
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.ledger | how are you today
+EXPECT_OUT | always the same | step1-smalltalk-is-answered
+EXPECT_OUT_LACKS | do not know "today" | step1-no-question-about-the-filler-word-today
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.ledger | I have a zorbleflax
+EXPECT_OUT | What does it mean | step1-unknown-word-is-asked-about
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.ledger | my name is Sam
+EXPECT_OUT | something about you | step1-a-statement-about-the-person-is-not-a-meaning
+EXPECT_OUT_LACKS | I will remember | step1-nothing-was-stored-as-the-meaning
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.ledger | a small blue animal that hums
+EXPECT_OUT | I will remember | control-a-real-meaning-is-still-stored
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.ledger | tell me about zorbleflax
+EXPECT_OUT | small blue animal that hums | control-the-stored-meaning-is-recalled
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.ledger | what is my name
+EXPECT_OUT | do not know your name yet | step1-name-unknown-says-so
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.ledger | Sam
+EXPECT_OUT | Nice to meet you, sam | step1-a-single-word-after-the-ask-is-the-name
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.ledger | what is my name
+EXPECT_OUT | Your name is sam | step1-name-is-recalled
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.ledger | my name is Robin
+EXPECT_OUT | Nice to meet you, robin | step1-my-name-is-x-stores-x
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.ledger | what is my name
+EXPECT_OUT | Your name is robin | step1-the-latest-name-is-recalled
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/n.ledger | what is my name
+EXPECT_OUT | do not know your name yet | control-fresh-ledger-asks
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/n.ledger | what is my name
+EXPECT_OUT | What name should I use | step1-a-question-is-not-stored-as-the-name
+EXPECT_OUT_LACKS | Nice to meet you | step1-no-name-was-stored-from-the-question
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.ledger | why do plants need water
+EXPECT_OUT | cannot answer that kind of question | step2-a-why-question-is-not-a-definition-request
+EXPECT_OUT | something you must have to live | step2-it-still-names-the-one-word-it-knows
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.ledger | what is a need
+EXPECT_OUT | You taught me about "need" | control-a-definition-request-is-still-answered
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.ledger | can you explain plant
+EXPECT_OUT | You taught me about "plant" | control-can-you-explain-is-a-definition-request
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.ledger | tell me about plants
+EXPECT_OUT | You taught me about "plant" | control-the-plural-is-still-answered
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.ledger | can you add 3 and 4
+EXPECT_OUT | 3 plus 4 is 7. | step3-add-is-computed
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.ledger | can you add 3 and 5
+EXPECT_OUT | 3 plus 5 is 8. | step3-not-hard-coded
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.ledger | what is 12 minus 5
+EXPECT_OUT | 12 minus 5 is 7. | step3-minus
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.ledger | 7 times 8
+EXPECT_OUT | 7 times 8 is 56. | step3-times
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.ledger | 10 divided by 4
+EXPECT_OUT | 10 divided by 4 is 2 with 2 left over. | step3-divide-with-remainder
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.ledger | 10 divided by 0
+EXPECT_OUT | cannot divide 10 by zero | step3-divide-by-zero-is-refused
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.ledger | 3+4
+EXPECT_OUT | 3 plus 4 is 7. | step3-symbol-plus
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.ledger | subtract 3 from 10
+EXPECT_OUT | 10 minus 3 is 7. | step3-subtract-from-reverses-the-order
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.ledger | I have 3 apples
+EXPECT_OUT_LACKS | plus | control-one-number-is-not-arithmetic
+EXPECT_OUT | You taught me about "apple" | control-the-word-is-still-recognised
+EXPECT_HAS | $T/c.ledger | tool:calc | the-tool-use-is-logged-in-the-ledger

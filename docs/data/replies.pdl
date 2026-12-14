@@ -12,3 +12,8 @@ REPLY | r_learned | Thank you. I will remember what you said about "{word}": {me
 REPLY | r_skipped | OK, I will not ask about that now.
 REPLY | r_taught | You taught me about "{word}": {meaning}
 REPLY | r_said | {say}
+REPLY | r_not_meaning | That sounds like something about you, not what "{word}" means. Tell me what "{word}" means, or type skip.
+REPLY | r_limit | I cannot answer that kind of question yet. I can only say what words mean. One word in it I know: "{word}": {meaning}
+REPLY | r_howru | I am a small program, so I am always the same. I can tell you what words mean. Ask me about a word you have learned.
+REPLY | r_yourname | Your name is {name}.
+REPLY | r_noname | I do not know your name yet. What name should I use for you?

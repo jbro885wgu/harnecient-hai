@@ -4,3 +4,4 @@ CONCEPT | help | help,1,menu,what,can | r_help | help
 CONCEPT | account | account,name,login,passphrase,create | r_ask_name | account
 CONCEPT | nav | nav,navigate,page,pages,navigation | r_nav | nav
 CONCEPT | bye | bye,quit,exit,goodbye,2 | r_bye | quit
+CONCEPT | howru | you,doing | r_howru | ask how I am

@@ -223,13 +223,13 @@ EXPECT_OUT_IS | OK. I forgot everything you taught me about "house". | s22-cmd-f
 RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | cmd | $T/d | $T/j.led | forget | house
 EXPECT_EXIT | 0 | s22-cmd-forget-house-js-exit
 EXPECT_OUT_IS | OK. I forgot everything you taught me about "house". | s22-cmd-forget-house-js-text
-# step 23: turn do u like the house
-RUN | $T/hai_chat | turn | $T/d | $T/c.led | do u like the house
+# step 23: turn the place where the desktop lives
+RUN | $T/hai_chat | turn | $T/d | $T/c.led | the place where the desktop lives
 EXPECT_EXIT | 0 | s23-turn-do-u-like-the-house-c-exit
-EXPECT_OUT_IS | Thank you. I will remember what you said about "lyfedesk": do u like the house (confidence 100%) | s23-turn-do-u-like-the-house-c-text
-RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | $T/d | $T/j.led | do u like the house
+EXPECT_OUT_IS | Thank you. I will remember what you said about "lyfedesk": the place where the desktop lives (confidence 100%) | s23-turn-do-u-like-the-house-c-text
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | $T/d | $T/j.led | the place where the desktop lives
 EXPECT_EXIT | 0 | s23-turn-do-u-like-the-house-js-exit
-EXPECT_OUT_IS | Thank you. I will remember what you said about "lyfedesk": do u like the house (confidence 100%) | s23-turn-do-u-like-the-house-js-text
+EXPECT_OUT_IS | Thank you. I will remember what you said about "lyfedesk": the place where the desktop lives (confidence 100%) | s23-turn-do-u-like-the-house-js-text
 # step 24: cmd pack nopack
 RUN | $T/hai_chat | cmd | $T/d | $T/c.led | pack | nopack
 EXPECT_EXIT | 4 | s24-cmd-pack-nopack-c-exit
@@ -302,7 +302,7 @@ EXPECT_OUT | CONCEPT\paccount\paccount,name,login,passphrase,create\pr_ask_name\
 EXPECT_OUT | CONCEPT\pnav\pnav,navigate,page,pages,navigation\pr_nav\p0.67 | dump-bank-c-line-4
 EXPECT_OUT | CONCEPT\pbye\pbye,quit,exit,goodbye,2\pr_bye\p0.67 | dump-bank-c-line-5
 EXPECT_OUT | TAUGHT\pattention\pwhich words you tell me matter most: I ask about marked words first and count them double\p0\p0.50 | dump-bank-c-line-6
-EXPECT_OUT | TAUGHT\plyfedesk\pdo u like the house\p0\p0.50 | dump-bank-c-line-7
+EXPECT_OUT | TAUGHT\plyfedesk\pthe place where the desktop lives\p0\p0.50 | dump-bank-c-line-7
 EXPECT_OUT | TAUGHT\pnav2\pa second map\p0\p0.50 | dump-bank-c-line-8
 EXPECT_OUT | TAUGHT\pdriving\pusing a real window like a person does: clicking, typing and looking at the screen, not only running commands\p0\p0.50 | dump-bank-c-line-9
 EXPECT_OUT | TAUGHT\pconfidence\phow sure I am that I understood you: the share of your words I matched, times how much I trust that meaning\p0\p0.50 | dump-bank-c-line-10
@@ -322,7 +322,7 @@ EXPECT_OUT | CONCEPT\paccount\paccount,name,login,passphrase,create\pr_ask_name\
 EXPECT_OUT | CONCEPT\pnav\pnav,navigate,page,pages,navigation\pr_nav\p0.67 | dump-bank-js-line-4
 EXPECT_OUT | CONCEPT\pbye\pbye,quit,exit,goodbye,2\pr_bye\p0.67 | dump-bank-js-line-5
 EXPECT_OUT | TAUGHT\pattention\pwhich words you tell me matter most: I ask about marked words first and count them double\p0\p0.50 | dump-bank-js-line-6
-EXPECT_OUT | TAUGHT\plyfedesk\pdo u like the house\p0\p0.50 | dump-bank-js-line-7
+EXPECT_OUT | TAUGHT\plyfedesk\pthe place where the desktop lives\p0\p0.50 | dump-bank-js-line-7
 EXPECT_OUT | TAUGHT\pnav2\pa second map\p0\p0.50 | dump-bank-js-line-8
 EXPECT_OUT | TAUGHT\pdriving\pusing a real window like a person does: clicking, typing and looking at the screen, not only running commands\p0\p0.50 | dump-bank-js-line-9
 EXPECT_OUT | TAUGHT\pconfidence\phow sure I am that I understood you: the share of your words I matched, times how much I trust that meaning\p0\p0.50 | dump-bank-js-line-10
@@ -463,11 +463,11 @@ EXPECT_OUT | why: "lyfedesk" is a content word that is not a keyword, an alias o
 # dump: why-turn-15 (one check per output line, in both engines)
 RUN | $T/hai_chat | why | $T/c.led | 15
 EXPECT_EXIT | 0 | dump-why-turn-15-c-exit
-EXPECT_OUT | you said: do u like the house | dump-why-turn-15-c-line-1
+EXPECT_OUT | you said: the place where the desktop lives | dump-why-turn-15-c-line-1
 EXPECT_OUT | why: I asked what "lyfedesk" means, so I stored your whole answer as its meaning (certain: you told me) | dump-why-turn-15-c-line-2
 RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | why | $T/j.led | 15
 EXPECT_EXIT | 0 | dump-why-turn-15-js-exit
-EXPECT_OUT | you said: do u like the house | dump-why-turn-15-js-line-1
+EXPECT_OUT | you said: the place where the desktop lives | dump-why-turn-15-js-line-1
 EXPECT_OUT | why: I asked what "lyfedesk" means, so I stored your whole answer as its meaning (certain: you told me) | dump-why-turn-15-js-line-2
 # dump: why-turn-16 (one check per output line, in both engines)
 RUN | $T/hai_chat | why | $T/c.led | 16

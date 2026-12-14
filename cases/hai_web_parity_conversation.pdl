@@ -1,0 +1,116 @@
+# hai_web_parity_conversation (2026-12-13): the conversation turns added today (smalltalk, a statement about the person is not a meaning, the name flow, a why question is not
+# a definition request, the calc tool) run through BOTH engines (C: ops/hai_chat, JS: docs/engine.js) on the same ledger and must give the same literal text. The literals were
+# produced by the C tool and read one by one (they are the same lines as in case hai_chat_conversation); the JS engine is checked against the same literal, so a port that drifts fails.
+# Includes a 9 digit product (121932631112635269, checked by hand: JS needs BigInt) and a negative result.
+# Needs node. DEBT: absolute paths, like the other hai cases.
+
+RESULTS | ../results/hai_web_parity_conversation.txt
+ENV | LC_ALL | C
+ENV | HAI_NOW | 1700000000
+
+CASE    | parity-conversation
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -I/home/no/Desktop/github/work/#.hai/harnecient-hai/ops | -o | $T/hai_school | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_school.c | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat_core.c
+EXPECT_EXIT | 0 | school-builds
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -I/home/no/Desktop/github/work/#.hai/harnecient-hai/ops | -o | $T/hai_chat | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat.c | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat_core.c
+EXPECT_EXIT | 0 | chat-builds
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/chatconv | $T/c.led | grade1 | Desktop | unit1
+EXPECT_EXIT | 0 | lesson-loads
+RUN | cp | $T/c.led | $T/j.led
+EXPECT_EXIT | 0 | the-js-engine-starts-from-the-same-ledger
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | how are you today
+EXPECT_OUT_IS | I am a small program, so I am always the same. I can tell you what words mean. Ask me about a word you have learned. (confidence 17%) | t01-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | how are you today
+EXPECT_OUT_IS | I am a small program, so I am always the same. I can tell you what words mean. Ask me about a word you have learned. (confidence 17%) | t01-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | I have a zorbleflax
+EXPECT_OUT_IS | I do not know "zorbleflax" yet. What does it mean to you? (type skip to pass) (confidence 0%) | t02-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | I have a zorbleflax
+EXPECT_OUT_IS | I do not know "zorbleflax" yet. What does it mean to you? (type skip to pass) (confidence 0%) | t02-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | my name is Sam
+EXPECT_OUT_IS | That sounds like something about you, not what "zorbleflax" means. Tell me what "zorbleflax" means, or type skip. (confidence 0%) | t03-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | my name is Sam
+EXPECT_OUT_IS | That sounds like something about you, not what "zorbleflax" means. Tell me what "zorbleflax" means, or type skip. (confidence 0%) | t03-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | a small blue animal that hums
+EXPECT_OUT_IS | Thank you. I will remember what you said about "zorbleflax": a small blue animal that hums (confidence 100%) | t04-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | a small blue animal that hums
+EXPECT_OUT_IS | Thank you. I will remember what you said about "zorbleflax": a small blue animal that hums (confidence 100%) | t04-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | tell me about zorbleflax
+EXPECT_OUT_IS | You taught me about "zorbleflax": a small blue animal that hums (confidence 50%) | t05-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | tell me about zorbleflax
+EXPECT_OUT_IS | You taught me about "zorbleflax": a small blue animal that hums (confidence 50%) | t05-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | what is my name
+EXPECT_OUT_IS | I do not know your name yet. What name should I use for you? (confidence 19%) | t06-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | what is my name
+EXPECT_OUT_IS | I do not know your name yet. What name should I use for you? (confidence 19%) | t06-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | Sam
+EXPECT_OUT_IS | Nice to meet you, sam. (confidence 0%) | t07-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | Sam
+EXPECT_OUT_IS | Nice to meet you, sam. (confidence 0%) | t07-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | what is my name
+EXPECT_OUT_IS | Your name is sam. (confidence 19%) | t08-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | what is my name
+EXPECT_OUT_IS | Your name is sam. (confidence 19%) | t08-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | my name is Robin
+EXPECT_OUT_IS | Nice to meet you, robin. (confidence 17%) | t09-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | my name is Robin
+EXPECT_OUT_IS | Nice to meet you, robin. (confidence 17%) | t09-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | what is my name
+EXPECT_OUT_IS | Your name is robin. (confidence 19%) | t10-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | what is my name
+EXPECT_OUT_IS | Your name is robin. (confidence 19%) | t10-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | why do plants need water
+EXPECT_OUT_IS | I cannot answer that kind of question yet. I can only say what words mean. One word in it I know: "need": something you must have to live (confidence 0%) | t11-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | why do plants need water
+EXPECT_OUT_IS | I cannot answer that kind of question yet. I can only say what words mean. One word in it I know: "need": something you must have to live (confidence 0%) | t11-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | what is a need
+EXPECT_OUT_IS | You taught me about "need": something you must have to live (confidence 50%) | t12-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | what is a need
+EXPECT_OUT_IS | You taught me about "need": something you must have to live (confidence 50%) | t12-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | can you explain plant
+EXPECT_OUT_IS | You taught me about "plant": a living thing that grows in soil and makes its own food (confidence 25%) | t13-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | can you explain plant
+EXPECT_OUT_IS | You taught me about "plant": a living thing that grows in soil and makes its own food (confidence 25%) | t13-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | tell me about plants
+EXPECT_OUT_IS | You taught me about "plant": a living thing that grows in soil and makes its own food (confidence 50%) | t14-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | tell me about plants
+EXPECT_OUT_IS | You taught me about "plant": a living thing that grows in soil and makes its own food (confidence 50%) | t14-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | can you add 3 and 4
+EXPECT_OUT_IS | 3 plus 4 is 7. (confidence 100%) | t15-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | can you add 3 and 4
+EXPECT_OUT_IS | 3 plus 4 is 7. (confidence 100%) | t15-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | what is 12 minus 5
+EXPECT_OUT_IS | 12 minus 5 is 7. (confidence 100%) | t16-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | what is 12 minus 5
+EXPECT_OUT_IS | 12 minus 5 is 7. (confidence 100%) | t16-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | 7 times 8
+EXPECT_OUT_IS | 7 times 8 is 56. (confidence 100%) | t17-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | 7 times 8
+EXPECT_OUT_IS | 7 times 8 is 56. (confidence 100%) | t17-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | 10 divided by 4
+EXPECT_OUT_IS | 10 divided by 4 is 2 with 2 left over. (confidence 100%) | t18-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | 10 divided by 4
+EXPECT_OUT_IS | 10 divided by 4 is 2 with 2 left over. (confidence 100%) | t18-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | 10 divided by 0
+EXPECT_OUT_IS | I cannot divide 10 by zero. (confidence 100%) | t19-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | 10 divided by 0
+EXPECT_OUT_IS | I cannot divide 10 by zero. (confidence 100%) | t19-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | 3+4
+EXPECT_OUT_IS | 3 plus 4 is 7. (confidence 100%) | t20-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | 3+4
+EXPECT_OUT_IS | 3 plus 4 is 7. (confidence 100%) | t20-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | subtract 3 from 10
+EXPECT_OUT_IS | 10 minus 3 is 7. (confidence 100%) | t21-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | subtract 3 from 10
+EXPECT_OUT_IS | 10 minus 3 is 7. (confidence 100%) | t21-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | I have 3 apples
+EXPECT_OUT_IS | You taught me about "apple": a round fruit that grows on a tree (confidence 25%) | t22-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | I have 3 apples
+EXPECT_OUT_IS | You taught me about "apple": a round fruit that grows on a tree (confidence 25%) | t22-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | 123456789 times 987654321
+EXPECT_OUT_IS | 123456789 times 987654321 is 121932631112635269. (confidence 100%) | t23-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | 123456789 times 987654321
+EXPECT_OUT_IS | 123456789 times 987654321 is 121932631112635269. (confidence 100%) | t23-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | 9 minus 20
+EXPECT_OUT_IS | 9 minus 20 is -11. (confidence 100%) | t24-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | 9 minus 20
+EXPECT_OUT_IS | 9 minus 20 is -11. (confidence 100%) | t24-js
