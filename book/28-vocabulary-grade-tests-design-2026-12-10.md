@@ -154,3 +154,17 @@ Every line comes from a ledger row. Nothing is typed by hand.
 - The bug that must be decided before any test runs: a question typed while hai waits for a meaning is stored as the meaning (`cases/hai_train_validate.pdl`, one red check, commit `bc2851d`). A lesson or quiz answer must not be stored as a meaning.
 - The reply grade (0 to 4) is a different thing: `hai_chat grade`, see `book/22-teaching-hai-the-levers-2026-11-23.md`.
 - The deck that caused the mix-up: XO `32.Dec/dec-10/1.hai-train-validate-proof-en-voice-ja-subs.mp4` and its report.
+
+## 12. Are we training for actual conversation use and competency? (2026-12-13, owner question; claude)
+**Honest answer before the change: no.** The quizzes, course tests, final and reading checks score a LOOKUP: the op reads the bank listing and compares a meaning with the options. None of it goes through the chat path (`hai_chat_turn`), so a grade could pass while hai could not answer a person. Measured through the real chat path, two real gaps showed: "can you explain primary color" answered about "color" (a two-word taught term could never match as itself), and "how do plants grow" said it did not know "plants" although "plant" was taught.
+
+**What changed (commits `a3a98a7`, `dc25cb6`):**
+- **The engine** now matches two-word terms and plurals (longest span wins; exact beats plural on a tie; a sentence of single exact words scores as before). hai_chat 17, hai_teach 54, hai_send 13, hai_train_validate 12 unchanged.
+- **A new check, `hai_school talk`:** every term of a unit asked through the real chat path, four ways ("what is a T", "tell me about T", "T", "what are Ts"), on a throwaway copy of the ledger (the real ledger gets only the TALK row). A phrasing passes when the reply names the term and carries the lesson meaning. One honesty item: an invented word must not be answered as taught. Pass mark 70.
+- **It counts:** the grade gate now also needs the latest TALK of every unit to pass. A control shows the gate stays closed when everything else passed but no talk exists.
+- **Measured:** the engine before the fix scored 16/25 (FAIL) on grade 1 Art unit 1; after, 25/25. Across all 72 units of grades 1 to 3 in ONE bank of 432 words: 72/72 units pass, 1799 of 1800 items. The one miss is right (grade 1 has both "rule" and "rules"; "what are rules" answers about "rules").
+
+**What this still does NOT prove (the honest limit):**
+- It is recall in four fixed phrasings: a person asks about a word and hai gives its taught meaning. It is not a dialogue: no multi-turn context, no answering a question that merely USES a word, no using words in its own sentences, no paraphrase of the meaning, no handling of a wrong or half-remembered word beyond one honesty item. hai is a whole-word FSM, not a model; this is the competence an FSM can have.
+- Confidence values stay low (25 to 50%) because the engine divides hits by content words; the check does not score confidence.
+- Next steps if the owner wants more: scripted multi-turn dialogues per unit with hand-written expected replies (data, scored through the same chat path); a "use it" turn where the person defines a word differently and hai must prefer the person's answer (SAY rows exist); a check that an untaught word in a sentence is asked about, not ignored.
