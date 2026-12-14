@@ -5,7 +5,9 @@
  * Use of weights: (1) the concept with the most matched words wins, and ties go to the HIGHER weight,
  * then to file order; (2) the fallback options are listed by concept weight, highest first.
  * Replies are never rewritten by learning: weights only choose among what was written. */
+#define _GNU_SOURCE
 #include <stdio.h>
+#include <strings.h>
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
@@ -158,6 +160,7 @@ typedef struct {
     struct { char word[64], concept[64]; } alias[TMAX]; int nalias;   /* ALIAS rows: a new word that triggers a built-in concept */
     struct { char word[64], text[200]; } say[TMAX]; int nsay;         /* SAY rows: the person's own answer for a word */
     struct { char word[64], id[96]; } act[TMAX]; int nact;            /* ACT rows: a word the person bound to an allow-listed action id (hai only PROPOSES its command) */
+    char prop_verb[16], prop_path[256], prop_text[256];            /* TOOLPROP row: a write or replace hai proposed and is waiting for the person to confirm */
 } ledger_t;
 
 static count_t *count_for(count_t *arr, int *n, int max, const char *id) {
@@ -219,6 +222,9 @@ static void replay_line(ledger_t *L, char *line, long today) {
             /* the teach loop: ask_word leaves a word pending; store_meaning turns the typed line into that word's meaning */
             if (strcmp(fld[6], "ask_word") == 0) snprintf(L->pending, sizeof L->pending, "%s", fld[7]); else L->pending[0] = 0;
             if (strcmp(fld[6], "store_meaning") == 0 && fld[7][0]) l_define(L, fld[7], fld[2]);
+        } else if (strncmp(line, "TOOLPROP|", 9) == 0) {
+            char *fld[6]; int nf = split_keep(line, fld, 6);           /* TOOLPROP|unix|verb|path|text */
+            if (nf >= 5) { snprintf(L->prop_verb, sizeof L->prop_verb, "%.15s", fld[2]); snprintf(L->prop_path, sizeof L->prop_path, "%.255s", fld[3]); snprintf(L->prop_text, sizeof L->prop_text, "%.255s", fld[4]); }
         } else if (strncmp(line, "DEFINE|", 7) == 0) {
             char *fld[6]; int nf = split_keep(line, fld, 6);           /* DEFINE|unix|word|meaning|origin */
             if (nf >= 4) l_define(L, fld[2], fld[3]);
@@ -413,6 +419,87 @@ static int hai_calc(const char *clean, char toks[][64], int nt, char *out, size_
     return 1;
 }
 
+/* ---- TOOLS (2026-12-14; book/30). The core starts no process: a RUNNER installed by the caller does (see hai_chat_core.h). ---- */
+static hai_tool_runner_t g_tool_runner = NULL;
+void hai_chat_set_tool_runner(hai_tool_runner_t fn) { g_tool_runner = fn; }
+
+static const char *tl_skip(const char *s) { while (*s == ' ' || *s == '\t') s++; return s; }
+/* the word w (case-insensitive) at *p, followed by a space or the end: advance past it */
+static int tl_kw(const char **p, const char *w) {
+    size_t n = strlen(w);
+    if (strncasecmp(*p, w, n) != 0) return 0;
+    char c = (*p)[n]; if (c && c != ' ' && c != '\t') return 0;
+    *p = tl_skip(*p + n); return 1;
+}
+static void tl_trim(char *s) {                               /* trailing blanks, then one pair of surrounding quotes */
+    size_t n = strlen(s); while (n > 0 && (s[n - 1] == ' ' || s[n - 1] == '\t')) s[--n] = 0;
+    if (n >= 2 && ((s[0] == '"' && s[n - 1] == '"') || (s[0] == '\'' && s[n - 1] == '\'') || (s[0] == '`' && s[n - 1] == '`'))) { memmove(s, s + 1, n - 2); s[n - 2] = 0; }
+}
+static int tl_pathlike(const char *s) { return *s && !strchr(s, ' ') && (strchr(s, '.') || strchr(s, '/')); }
+static void tl_cp(char *dst, size_t cap, const char *src) { snprintf(dst, cap, "%.*s", (int)(cap - 1), src); }
+/* Recognise a tool phrase. Forms (a leading / and "please" are allowed):
+ *   read file P | read P (P has a . or /) | cat P | open P | show file P          -> read  a1=P
+ *   ls [P] | list files [in P]                                                    -> ls    a1=P or ""
+ *   grep PATTERN [in P] | search for PATTERN [in P]                               -> grep  a1=PATTERN a2=P or ""
+ *   write file P with TEXT | write P with TEXT (P path-like) | create/save file P with TEXT   -> write   a1=P a2=TEXT
+ *   replace file P with TEXT                                                      -> replace a1=P a2=TEXT
+ * Returns 1 and fills verb/a1/a2, else 0 (an ordinary sentence such as "read a book" is NOT a tool phrase). */
+static int tool_parse(const char *clean, char *verb, size_t vc, char *a1, size_t c1, char *a2, size_t c2) {
+    const char *p = tl_skip(clean); int slash = 0;
+    if (*p == '/') { slash = 1; p++; }
+    tl_kw(&p, "please");
+    a1[0] = a2[0] = verb[0] = 0;
+    char rest[LINE];
+    int had_file;
+    if (tl_kw(&p, "read") || tl_kw(&p, "cat") || tl_kw(&p, "open") || tl_kw(&p, "show")) {
+        had_file = tl_kw(&p, "file");
+        tl_cp(rest, sizeof rest, p); tl_trim(rest);
+        if (!*rest || strchr(rest, ' ')) return 0;
+        if (!had_file && !slash && !tl_pathlike(rest)) return 0;
+        tl_cp(verb, vc, "read"); tl_cp(a1, c1, rest); return 1;
+    }
+    if (tl_kw(&p, "ls")) { tl_kw(&p, "in"); tl_cp(rest, sizeof rest, p); tl_trim(rest); if (strchr(rest, ' ')) return 0; tl_cp(verb, vc, "ls"); tl_cp(a1, c1, rest); return 1; }
+    if (tl_kw(&p, "list")) {
+        if (!(tl_kw(&p, "files") || tl_kw(&p, "file") || tl_kw(&p, "folder") || tl_kw(&p, "directory"))) return 0;
+        tl_kw(&p, "in"); tl_cp(rest, sizeof rest, p); tl_trim(rest); if (strchr(rest, ' ')) return 0;
+        tl_cp(verb, vc, "ls"); tl_cp(a1, c1, rest); return 1;
+    }
+    int search = 0;
+    if (tl_kw(&p, "grep") || (tl_kw(&p, "search") && tl_kw(&p, "for"))) search = 1;
+    if (search) {
+        tl_cp(rest, sizeof rest, p);
+        if (!*tl_skip(rest)) return 0;
+        char pat[LINE], path[LINE]; pat[0] = path[0] = 0;
+        if (rest[0] == '"' || rest[0] == '\'' || rest[0] == '`') {
+            char q = rest[0]; char *e = strchr(rest + 1, q);
+            if (e) { *e = 0; tl_cp(pat, sizeof pat, rest + 1); const char *r = tl_skip(e + 1); tl_kw(&r, "in"); tl_cp(path, sizeof path, r); }
+        }
+        if (!pat[0]) {
+            char *at = NULL; for (char *s = rest; (s = strcasestr(s, " in ")) != NULL; s += 4) at = s;   /* the LAST " in " */
+            if (at && !strchr(tl_skip(at + 4), ' ')) { *at = 0; tl_cp(pat, sizeof pat, rest); tl_cp(path, sizeof path, tl_skip(at + 4)); }
+            else tl_cp(pat, sizeof pat, rest);
+        }
+        tl_trim(pat); tl_trim(path);
+        if (!pat[0]) return 0;
+        tl_cp(verb, vc, "grep"); tl_cp(a1, c1, pat); tl_cp(a2, c2, path); return 1;
+    }
+    int isrep = 0, iswrite = 0;
+    if (tl_kw(&p, "write") || tl_kw(&p, "create") || tl_kw(&p, "save")) iswrite = 1;
+    else if (tl_kw(&p, "replace")) isrep = 1;
+    if (iswrite || isrep) {
+        had_file = tl_kw(&p, "file");
+        if (isrep && !had_file && !slash) return 0;
+        char path[LINE]; size_t k = 0; while (p[k] && p[k] != ' ' && k < sizeof path - 1) { path[k] = p[k]; k++; } path[k] = 0;
+        const char *r = tl_skip(p + k);
+        if (!tl_kw(&r, "with") && !tl_kw(&r, "containing") && !slash) return 0;
+        if (!*path || (!had_file && !slash && !tl_pathlike(path))) return 0;
+        tl_cp(rest, sizeof rest, r); tl_trim(rest);
+        tl_trim(path);
+        tl_cp(verb, vc, isrep ? "replace" : "write"); tl_cp(a1, c1, path); tl_cp(a2, c2, rest); return 1;
+    }
+    return 0;
+}
+
 int hai_chat_turn(const char *datadir, const char *ledger, const char *input, char *out, size_t out_len) {
     static concept_t cs[MAXC]; static reply_t rs[MAXC]; static next_t ns[64];
     static ledger_t L;
@@ -492,9 +579,79 @@ int hai_chat_turn(const char *datadir, const char *ledger, const char *input, ch
         }
     }
 
+    /* TOOLS (2026-12-14, book/30): a tool phrase (read, ls, grep) runs through the runner; a write or replace is PROPOSED first (a dry-run check, a TOOLPROP row, state await_confirm)
+     * and runs only when the NEXT line is a yes. Anything else cancels. The tool output goes to the person, never into the ledger (the ledger gets a TOOL row with status and size).
+     * No runner (the school op, the web engine): every tool phrase gets the fixed reply r_tools_off. */
+    char tool_out[8192] = "", tool_said[240] = "", tool_log[700] = "", tool_prop[700] = "", tool_concept[64] = "";
+    int tool_done = 0;
+    if (strcmp(L.state, "await_name") != 0 && strcmp(L.state, "done") != 0) {      /* in await_meaning only a real tool phrase gets through: it dismisses the pending question */
+        char tv[16], a1[LINE], a2[LINE];
+        int awaiting = strcmp(L.state, "await_confirm") == 0, cancelled_earlier = 0;
+        int parsed = tool_parse(clean, tv, sizeof tv, a1, sizeof a1, a2, sizeof a2);
+        if (awaiting && parsed) { awaiting = 0; cancelled_earlier = 1; }      /* a NEW tool phrase cancels the pending write and runs */
+        else if (awaiting) parsed = 0;
+        if (awaiting || parsed) {
+            char res[8000] = ""; int rc = 0, ran = 0; char used[16] = "", usedarg[256] = "";
+            tool_done = 1; conf = 100; snprintf(action, sizeof action, "none"); typed[0] = 0;
+            snprintf(reply_id, sizeof reply_id, "r_tool"); snprintf(to, sizeof to, "idle");
+            if (awaiting) {
+                static const char *const yes[] = { "yes", "y", "yep", "yeah", "confirm", "ok", "okay", "sure", NULL };
+                int is_yes = 0; for (int i = 0; yes[i]; i++) if (nt >= 1 && nt <= 2 && strcmp(toks[0], yes[i]) == 0) is_yes = 1;
+                if (nt == 2 && strcmp(toks[0], "do") == 0 && strcmp(toks[1], "it") == 0) is_yes = 1;
+                if (!L.prop_verb[0]) { snprintf(tool_out, sizeof tool_out, "There was nothing to confirm."); snprintf(tool_concept, sizeof tool_concept, "tool:cancel"); }
+                else if (is_yes && g_tool_runner) {
+                    const char *args[2] = { L.prop_path, L.prop_text };
+                    rc = g_tool_runner(datadir, L.prop_verb, args, 2, res, sizeof res); ran = 1;
+                    snprintf(used, sizeof used, "%s", L.prop_verb); snprintf(usedarg, sizeof usedarg, "%s", L.prop_path);
+                    snprintf(tool_concept, sizeof tool_concept, "tool:%.12s", used);
+                } else { snprintf(tool_out, sizeof tool_out, "OK, I did not change any file. (Say the command again if you still want it.)"); snprintf(tool_concept, sizeof tool_concept, "tool:cancel"); }
+            } else if (!g_tool_runner || g_tool_runner(datadir, "status", NULL, 0, res, sizeof res) != 0) {
+                snprintf(reply_id, sizeof reply_id, "r_tools_off"); snprintf(to, sizeof to, "%s", cancelled_earlier ? "idle" : L.state); conf = 0; snprintf(tool_concept, sizeof tool_concept, "tool:off");
+                snprintf(why, sizeof why, "this is a tool phrase, but tools are off here (no runner or no sandbox is configured), so I said so");
+                res[0] = 0;
+            } else if (!strcmp(tv, "write") || !strcmp(tv, "replace")) {
+                const char *cargs[3] = { tv, a1, a2 };
+                rc = g_tool_runner(datadir, "check", cargs, 3, res, sizeof res);
+                snprintf(used, sizeof used, "%s", tv); snprintf(usedarg, sizeof usedarg, "%.255s", a1); snprintf(tool_concept, sizeof tool_concept, "tool:%.12s", tv);
+                if (rc == 0) {
+                    const char *what = strncmp(res, "OK would ", 9) == 0 ? res + 9 : res;
+                    char w2[400]; snprintf(w2, sizeof w2, "%.390s", what); for (char *q = w2 + strlen(w2); q > w2 && (q[-1] == '\n' || q[-1] == ' '); ) *--q = 0;
+                    snprintf(tool_out, sizeof tool_out, "I would %s. Say yes to do it, or anything else to cancel.", w2);
+                    snprintf(to, sizeof to, "await_confirm");
+                    snprintf(tool_prop, sizeof tool_prop, "TOOLPROP|%ld|%s|%.255s|%.255s\n", (long)time(NULL), tv, a1, a2);
+                    snprintf(tool_said, sizeof tool_said, "%.230s", tool_out);
+                    snprintf(why, sizeof why, "tool %s %s: the permissions file and the sandbox allow it; I asked first and wrote a TOOLPROP row (nothing has been changed yet)", tv, a1);
+                    res[0] = 0; rc = 0; ran = 0;
+                } else ran = 1;
+            } else {
+                const char *args[2] = { a1, a2 };
+                int na = !strcmp(tv, "grep") ? (a2[0] ? 2 : 1) : (a1[0] ? 1 : 0);
+                rc = g_tool_runner(datadir, tv, args, na, res, sizeof res); ran = 1;
+                snprintf(used, sizeof used, "%s", tv); snprintf(usedarg, sizeof usedarg, "%.255s", a1); snprintf(tool_concept, sizeof tool_concept, "tool:%.12s", tv);
+            }
+            if (ran) {
+                size_t rl = strlen(res); while (rl > 0 && (res[rl - 1] == '\n' || res[rl - 1] == ' ')) res[--rl] = 0;
+                const char *status = rc == 0 ? "ok" : rc == 3 ? "refused" : "error";
+                if (rc == 0) snprintf(tool_out, sizeof tool_out, "%s", res);
+                else if (strncmp(res, "REFUSED ", 8) == 0) snprintf(tool_out, sizeof tool_out, "I cannot do that: %.7900s", res + 8);
+                else snprintf(tool_out, sizeof tool_out, "That did not work: %.7900s", res);
+                int secret = rc == 0 && (!strcmp(used, "read") || !strcmp(used, "ls") || !strcmp(used, "grep"));   /* what a read shows is not copied into the ledger */
+                if (secret) snprintf(tool_said, sizeof tool_said, "(tool %.12s %.150s: %zu bytes shown; the output is not stored in the ledger)", used, usedarg, strlen(tool_out));
+                else snprintf(tool_said, sizeof tool_said, "%.230s", tool_out);
+                snprintf(tool_log, sizeof tool_log, "TOOL|%ld|%s|%.255s|%s|%zu\n", (long)time(NULL), used, usedarg, status, strlen(res));
+                snprintf(why, sizeof why, "tool %s %s: the permissions file and the sandbox decided (%s); a TOOL row records it, not the output", used, usedarg, status);
+            } else if (!tool_said[0] && tool_out[0]) snprintf(tool_said, sizeof tool_said, "%.230s", tool_out);
+            if (cancelled_earlier && tool_out[0]) {
+                char pre[8192]; snprintf(pre, sizeof pre, "(I did not change the earlier file.)\n%.8100s", tool_out); snprintf(tool_out, sizeof tool_out, "%s", pre);
+            }
+            if (!tool_concept[0]) snprintf(tool_concept, sizeof tool_concept, "tool");
+            concept = tool_concept;
+        }
+    }
+
     /* the teach loop: a pending question is answered; a taught word is recognised; an unknown content word is asked about */
     char tword[64] = "", tmean[200] = "", ov_concept[96] = "";
-    if (rule_long(datadir, "teach_enabled", 0) > 0 && strcmp(L.state, "await_name") != 0 && strcmp(L.state, "done") != 0) {
+    if (!tool_done && rule_long(datadir, "teach_enabled", 0) > 0 && strcmp(L.state, "await_name") != 0 && strcmp(L.state, "done") != 0) {
         long minlen = rule_long(datadir, "teach_min_len", 3); if (minlen < 1) minlen = 3;
         long mult = rule_long(datadir, "attn_high_mult", 1); if (mult < 1) mult = 1;
         if (strcmp(L.state, "await_meaning") == 0 && L.pending[0]) {
@@ -580,7 +737,7 @@ int hai_chat_turn(const char *datadir, const char *ledger, const char *input, ch
     /* /act (propose-only): a word the person bound to an allow-listed action id gets the command PROPOSED, slots filled where they parse (the first number fills <n>), the rest named.
      * Nothing is executed, ever: the reply is text. Not while a name or a meaning is being asked for. */
     char act_text[512] = "";
-    if (strcmp(L.state, "await_name") != 0 && strcmp(L.state, "done") != 0 && strcmp(L.state, "await_meaning") != 0) {
+    if (!tool_done && strcmp(L.state, "await_name") != 0 && strcmp(L.state, "done") != 0 && strcmp(L.state, "await_meaning") != 0) {
         for (int t = 0; t < nt && !act_text[0]; t++) for (int k = 0; k < L.nact && !act_text[0]; k++) {
             if (strcmp(toks[t], L.act[k].word) != 0) continue;
             char cmd[400]; if (!act_lookup(datadir, L.act[k].id, cmd, sizeof cmd, NULL, 0)) continue;   /* a bound id that left the allow-list proposes nothing */
@@ -601,6 +758,7 @@ int hai_chat_turn(const char *datadir, const char *ledger, const char *input, ch
     for (int i = 0; i < nr; i++) if (strcmp(rs[i].id, reply_id) == 0) { snprintf(text, sizeof text, "%s", rs[i].text); break; }
     if (!text[0]) snprintf(text, sizeof text, "I don't know that yet.");
     if (act_text[0]) snprintf(text, sizeof text, "%s", act_text);
+    if (tool_done && tool_said[0]) snprintf(text, sizeof text, "%.511s", tool_said);   /* the ledger gets the short text; the person gets tool_out below */
 
     if (tword[0]) { fill(text, sizeof text, "word", tword); fill(text, sizeof text, "meaning", tmean); fill(text, sizeof text, "say", tmean); }
     char *nm = strstr(text, "{name}");
@@ -634,6 +792,7 @@ int hai_chat_turn(const char *datadir, const char *ledger, const char *input, ch
 
     FILE *f = fopen(ledger, "a");
     if (!f) { snprintf(out, out_len, "cannot write chat ledger"); return 3; }
+    if (tool_prop[0]) fputs(tool_prop, f);
     fprintf(f, "TURN|%ld|%s|%s|%s|%s|%s|%s|%d\n", (long)time(NULL), clean, concept, reply_id, to, action, typed, conf);
     {   /* SAID: what hai actually said this turn (a recorded fact), so a window shows the transcript without re-deriving it */
         char said[512]; snprintf(said, sizeof said, "%s", text);
@@ -642,11 +801,24 @@ int hai_chat_turn(const char *datadir, const char *ledger, const char *input, ch
         for (char *p = why; *p; p++) if (*p == '|' || *p == '\n') *p = '/';
         fprintf(f, "WHY|%ld|%d|%s\n", (long)time(NULL), L.turns + 1, why);
     }
+    if (tool_log[0]) fputs(tool_log, f);
     fclose(f);
 
     char conftxt[64]; snprintf(conftxt, sizeof conftxt, " (confidence %d%%)", conf);
     if (strlen(text) + strlen(conftxt) < sizeof text) strcat(text, conftxt);
-    snprintf(out, out_len, "%s", text);
+    if (tool_done && tool_out[0]) {   /* a tool result is shown as is, with no confidence suffix; if it does not fit it is cut AND says so */
+        size_t tl = strlen(tool_out);
+        snprintf(out, out_len, "%s", tool_out);
+        if (tl >= out_len && out_len > 120) {
+            char note[120]; int nn = snprintf(note, sizeof note, "\n[output cut here: %zu of %zu bytes shown]", out_len, tl);
+            if (nn > 0 && (size_t)nn < sizeof note) {
+                size_t shown = out_len - 1 - (size_t)nn;
+                nn = snprintf(note, sizeof note, "\n[output cut here: %zu of %zu bytes shown]", shown, tl);
+                if (nn > 0 && (size_t)nn <= out_len - 1 - shown) memcpy(out + shown, note, (size_t)nn + 1);
+            }
+        }
+    }
+    else snprintf(out, out_len, "%s", text);
     if (strcmp(to, "done") == 0 && strcmp(L.state, "done") != 0) return 1;
     return 0;
 }

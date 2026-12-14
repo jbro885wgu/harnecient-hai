@@ -1,0 +1,6 @@
+# tools.pdl: the CONFIG of hai's file tools (book/30). An INPUT: hai never writes it, and nothing said in a chat can change it.
+# With no ROOT line (as shipped) every tool phrase gets "Tools are off here". To turn the tools on, add the three lines below with ABSOLUTE paths:
+#   ROOT | /absolute/path/of/the/one/folder/hai/may/touch        (at least two levels deep; never a user data folder)
+#   BIN | /absolute/path/of/the/compiled/hai_tool                (gcc -std=gnu11 -O2 -o hai_tool ops/hai_tool.c)
+#   PERMS | /absolute/path/of/the/permissions/file               (optional; default: tool_perms.pdl beside this file)
+# Only the native hai_chat command runs tools. The web demo and the school op have no runner and always answer "Tools are off here".

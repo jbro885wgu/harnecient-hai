@@ -11,10 +11,69 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <poll.h>
+#include <signal.h>
+#include <sys/wait.h>
 #include "hai_chat_core.h"
 
+/* The TOOL RUNNER (2026-12-14, book/30): the ONLY place hai starts a process. It runs ops/hai_tool (fork + exec, no shell) with the config of <datadir>/tools.pdl:
+ *   ROOT | <absolute sandbox folder>      BIN | <absolute path of the compiled hai_tool>      PERMS | <permissions file> (default <datadir>/tool_perms.pdl)
+ * No ROOT or no BIN or a BIN that is not executable = tools are off (-1). The tool gets 10 seconds and its output is cut at the caller's size. The config is an INPUT, never written by hai. */
+static int tl_conf(const char *datadir, const char *key, char *dst, size_t cap) {
+    char path[1100], line[1200]; if (snprintf(path, sizeof path, "%s/tools.pdl", datadir) >= (int)sizeof path) return 0;
+    FILE *f = fopen(path, "r"); if (!f) return 0; int found = 0; size_t kl = strlen(key);
+    while (fgets(line, sizeof line, f)) {
+        if (strncmp(line, key, kl) != 0) continue;
+        const char *p = line + kl; while (*p == ' ' || *p == '\t') p++; if (*p != '|') continue; p++; while (*p == ' ' || *p == '\t') p++;
+        size_t n = strlen(p); while (n > 0 && (p[n - 1] == '\n' || p[n - 1] == '\r' || p[n - 1] == ' ')) n--;
+        if (n > 0 && n < cap) { memcpy(dst, p, n); dst[n] = 0; found = 1; break; }
+    }
+    fclose(f); return found;
+}
+static int tool_runner(const char *datadir, const char *verb, const char *const *args, int nargs, char *out, size_t cap) {
+    char root[1024], bin[1024], perms[1100];
+    if (!tl_conf(datadir, "ROOT", root, sizeof root) || !tl_conf(datadir, "BIN", bin, sizeof bin)) return -1;
+    if (access(bin, X_OK) != 0) return -1;
+    if (!tl_conf(datadir, "PERMS", perms, sizeof perms) && snprintf(perms, sizeof perms, "%s/tool_perms.pdl", datadir) >= (int)sizeof perms) return -1;
+    if (strcmp(verb, "status") == 0) { snprintf(out, cap, "tools on"); return 0; }
+    if (nargs < 0 || nargs > 3) return 4;
+    const char *av[10]; int ac = 0; av[ac++] = bin; av[ac++] = perms; av[ac++] = root; av[ac++] = verb;
+    for (int i = 0; i < nargs; i++) av[ac++] = args[i];
+    av[ac] = NULL;
+    int pfd[2]; if (pipe(pfd) != 0) return 4;
+    pid_t pid = fork(); if (pid < 0) { close(pfd[0]); close(pfd[1]); return 4; }
+    if (pid == 0) {
+        dup2(pfd[1], 1); close(pfd[0]); close(pfd[1]);
+        int dn = open("/dev/null", O_WRONLY); if (dn >= 0) { dup2(dn, 2); close(dn); }
+        execv(bin, (char *const *)av); _exit(127);
+    }
+    close(pfd[1]);
+    size_t got = 0; out[0] = 0; time_t t0 = time(NULL); int timed_out = 0, cut = 0;
+    for (;;) {
+        struct pollfd pl = { pfd[0], POLLIN, 0 };
+        if (time(NULL) - t0 >= 10) { timed_out = 1; break; }
+        int pr = poll(&pl, 1, 500); if (pr < 0) break; if (pr == 0) continue;
+        char tmp[2048]; ssize_t n = read(pfd[0], tmp, sizeof tmp); if (n <= 0) break;
+        size_t room = cap - 1 - got; size_t take = (size_t)n < room ? (size_t)n : room;
+        if (take < (size_t)n) cut = 1;                      /* more came than fits: keep draining so the tool can finish, and say so below */
+        memcpy(out + got, tmp, take); got += take; out[got] = 0;
+    }
+    close(pfd[0]);
+    if (timed_out) kill(pid, SIGKILL);
+    int st = 0; waitpid(pid, &st, 0);
+    if (timed_out) { snprintf(out, cap, "ERROR the tool took longer than 10 seconds and was stopped"); return 4; }
+    if (cut && cap > 100) {
+        char note[80]; int nn = snprintf(note, sizeof note, "\n[output cut here at %zu bytes]", cap - 1);
+        if (nn > 0 && (size_t)nn < sizeof note) memcpy(out + (cap - 1 - (size_t)nn), note, (size_t)nn + 1);
+    }
+    return WIFEXITED(st) ? WEXITSTATUS(st) : 4;
+}
+
 int main(int argc, char **argv) {
-    char out[2048];
+    hai_chat_set_tool_runner(tool_runner);
+    char out[8192];   /* a tool result can be long (read shows up to 32 KiB; the engine says so when it cuts) */
     if (argc >= 4 && strcmp(argv[1], "turn") == 0) {
         char input[1024] = "";
         for (int i = 4; i < argc; i++) {

@@ -1,0 +1,58 @@
+# 30. Real tools for hai: read, list, grep, write, replace (BUILT 2026-12-14, claude; owner: "yes real tools, including read / write file ... it will basically function like an agent long term")
+
+hai can now act on real files through one sandboxed op. This chapter says what exists, the rules, the proofs that can fail, my mistakes, and what is NOT built. Design source: book 25 sections 3 to 5 (a tool call is verb + args, a permission check, a row; sandbox rules written before any verb); the standing `/act` rule ("hai only PROPOSES, never runs") still holds for commands: file tools are a different, much smaller power.
+
+## 1. What exists
+| Piece | Where | Does |
+|---|---|---|
+| the tool op | `ops/hai_tool.c` | `hai_tool <perms> <root> read / ls / grep / write / replace / check`. The ONE place the path and permission rules live. |
+| the grammar | `tool_parse` in `ops/hai_chat_core.c` and `toolParse` in `docs/engine.js` | recognises a tool phrase in a chat line |
+| the runner | `tool_runner` in `ops/hai_chat.c` only | fork + exec of `hai_tool` (no shell), 10 s limit, output cap, reads `chat/data/tools.pdl` |
+| the hook | `hai_chat_set_tool_runner` in `hai_chat_core.h` | the core starts no process: with no runner every tool phrase answers "Tools are off here" (the school op, the web demo) |
+| config | `chat/data/tools.pdl` (ROOT, BIN, PERMS; ships with no ROOT = off), `chat/data/tool_perms.pdl` (ALLOW rows) | inputs; nothing said in a chat can change them |
+
+## 2. How to talk to it (the grammar; keywords case-insensitive, a leading `/` and "please" allowed)
+- `read file P` / `read P` (P has a `.` or `/`) / `cat P` / `open P` / `show file P`
+- `ls [P]` / `list files [in P]`
+- `grep PATTERN [in P]` / `search for PATTERN [in P]` (quote the pattern to include spaces: `grep "two words" in docs`)
+- `write file P with TEXT` / `create file P with TEXT` / `save file P with TEXT`: creates a NEW file only
+- `replace file P with TEXT`: the old text is first copied to `P.hai-bak`
+- "read a book", "write a poem", "show me the menu", "replace the word" are ordinary sentences, not tool phrases (cases prove it). A tool phrase also dismisses a pending "what does X mean?" question.
+- A write or replace is only PROPOSED ("I would write 14 bytes to new file hello.txt. Say yes to do it, or anything else to cancel."): nothing changes until the next line is a yes (yes, y, yep, yeah, ok, okay, sure, confirm, do it). A new tool phrase cancels the pending write and runs. The proposal is a `TOOLPROP` ledger row, so it survives a restart.
+
+## 3. The rules (each has a case that can fail)
+1. **Sandbox:** one ROOT. `..`, absolute paths and a backslash are refused; the root and the target are resolved with `realpath` and the result must be under the root, so a symlink that leaves the root is refused (read, ls, write, replace); grep never follows a symlink. A path that would not fit a buffer is refused, never silently cut.
+2. **Private names:** a path containing `xyzfs/users`, `.env`, `wallet`, `passphrase`, `id_rsa`, `id_ed25519`, `.pem`, `.key`, `secret`, `credential`, `providers.json`, `.ssh`, `api_key`, `apikey` is refused (checked on the typed AND the resolved path); `ls` hides such names and says how many; `grep` skips them. A root that is shallow (fewer than two levels) or private is refused.
+3. **Permissions:** a verb with no `ALLOW` row is refused; `DENY` beats `ALLOW`; no permissions file means every tool is off.
+4. **Caps (can only be lowered):** read 32 KiB, write 16 KiB, grep 100 matches / 3000 files / 1 MiB per file / depth 8, ls 200 entries. Text only (a NUL byte near the start refuses read and skips grep).
+5. **Privacy of the ledger:** what a read shows goes to the person, never into the ledger. A `TOOL|ts|verb|arg|status|bytes` row records the call; the SAID row says "(tool read X: N bytes shown; the output is not stored in the ledger)".
+6. **No silent cuts, in any stage:** the tool says "[truncated: showed N of M bytes]", the runner and the engine each add "[output cut here ...]" if their buffer is smaller. (Found by a test: the runner's first buffer cut a 16 KB file silently at 3999 bytes.)
+7. **The agent never grants itself a permission** (book 25 OPEN item, kept): config and permissions are files only a person edits.
+
+## 4. Proof (RAN 2026-12-14)
+- `hai_tool` 73/73: the escape cases come first (dotdot, absolute, symlink to a file and to a folder outside, write and replace through a symlink, backslash), each private-name case, then the tools, then permissions and caps. Every refusal has a paired control (a symlink that stays inside the root IS read), and the outside file is checked untouched.
+- **Mutant proof:** with the containment test disabled (a build that compiles) the same case FAILS 8 assertions: it reads "OUTSIDE SECRET", overwrites the outside file and writes a file outside the root.
+- `hai_chat_tools` 59/59: the same escapes THROUGH the chat; a write is only proposed and no file exists before the yes; a second yes writes nothing; anything else cancels; a new tool phrase cancels and runs; the ledger holds no file text, no outside secret, no private token; tools off without `tools.pdl`; a read-only permissions file refuses a write before it is proposed; a 16 KB file is cut with a note.
+- **Mutant proof 2:** with "any line confirms a pending write" the cancel assertions FAIL (3), including the check that the old text was kept.
+- `hai_web_parity_tools` 56/56: 27 phrases through both engines (tool phrases get "Tools are off" in both; ordinary sentences are not mistaken). All 46 hai cases pass, 2669 of 2669, each with exit code 0.
+
+## 5. My mistakes this round (so the next agent does not repeat them)
+- I ran a mutation with `perl -pi` (in place) on the REAL engine source instead of a copy; the mutant line ("any line confirms") sat in `ops/hai_chat_core.c` until the next full regression failed three assertions. **A mutant must be built from a copy made first; never `-i` on the real file.** Removed; no other copy of it exists (grep clean).
+- A first mutant did not compile (unused variable under `-Werror`), so its 59 failures were the wrong reason; rebuilt so only the targeted check was off.
+- My hand value was wrong once (a 32-byte file counted as 33); checked with `wc -c`.
+- A regression run printed "Terminated" and one case showed 1/1; I only trusted the totals after recording each case's exit code and rerunning it alone.
+
+## 6. Limits, stated plainly
+- Input is limited by the chat rule `input_max` (200 characters), so write text is short today; raise the rule to write more (the tool itself allows 16 KiB).
+- A path with a space is not supported; `open google.com` looks like a path (it will say tools are off or no such file).
+- A race between the check and the open is narrowed (`O_NOFOLLOW` on the resolved path), not removed.
+- One tool call per turn; no plan, no loop, no patch/edit-in-place, no append, no run-a-command tool (a command tool stays behind the `/act` propose-only rule until the owner decides otherwise), no tool results fed back into hai's own reasoning. The grammar is C code and a JS mirror, not data rows yet (house rule D92 wants data; stopgap, removal condition: a `tools.pdl` row per verb with its phrase patterns).
+- The web demo has none of this (a browser has no folder); it only recognises the phrases so both engines answer alike.
+- Nobody has used it in the real window yet; no human has tried the replies.
+
+## 7. Toward an agent (not built; in this order)
+1. `input_max` per verb (long write text), a quoted-path form for spaces.
+2. Multi-step: a goal row, a plan of tool calls proposed as a list and confirmed once, each step a TOOL row (the harness verdict is the loss; a held-out goal set per the meta strategy).
+3. A `patch` verb (replace a unique string in a file) so edits are small and reviewable, with the same `.hai-bak`.
+4. Permission growth by trust (book 25 section 4: `ALLOW verb once trust >= 0.80`), set by the person, shown in the WHY line.
+5. A command tool only through the `/act` allow-list and a human yes, and only after 1 to 4 have real use behind them.

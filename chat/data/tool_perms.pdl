@@ -1,0 +1,9 @@
+# tool_perms.pdl: which tool verbs hai may use (book/25 section 4, book/30). A verb with no ALLOW row is refused; DENY beats ALLOW; nothing said in a chat edits this file.
+# write and replace are ALSO gated by a spoken yes at run time (hai proposes, you say yes); remove their ALLOW lines to make hai read-only.
+ALLOW | read
+ALLOW | ls
+ALLOW | grep
+ALLOW | write
+ALLOW | replace
+# DENYNAME | text      a path containing this text is refused (added to the built-in private names: xyzfs/users .env wallet passphrase keys ssh credential ...)
+# CAP | read_bytes | 32768      CAP | write_bytes | 16384      CAP | grep_matches | 100      CAP | ls_entries | 200      (a CAP can only LOWER the built-in limit)

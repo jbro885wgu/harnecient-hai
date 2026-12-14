@@ -40,4 +40,11 @@ int hai_chat_viz(const char *datadir, const char *ledger, char *out, size_t out_
  * 0 ok, 2 setup, 4 no such item. */
 int hai_chat_detail(const char *datadir, const char *ledger, const char *item, char *out, size_t out_len);
 
+
+/* TOOLS (2026-12-14, book/30). The core never starts a process: a caller that wants tools installs a RUNNER (the hai_chat command does, with fork/exec of ops/hai_tool). With no runner,
+ * every tool phrase gets the fixed reply r_tools_off (the school op and the web engine are like that). verb is read | ls | grep | write | replace | check | status; args are the verb's arguments
+ * (check: verb, path, text). The runner copies the tool's stdout into out and returns the tool's exit status (0 ok, 3 refused, 4 error), or -1 when tools are not configured (status). */
+typedef int (*hai_tool_runner_t)(const char *datadir, const char *verb, const char *const *args, int nargs, char *out, size_t cap);
+void hai_chat_set_tool_runner(hai_tool_runner_t fn);
+
 #endif

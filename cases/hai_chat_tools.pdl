@@ -1,0 +1,169 @@
+# hai_chat_tools (2026-12-14): the chat uses REAL tools through ops/hai_tool (read, ls, grep, write, replace). Design: book/25 section 5, book/30.
+# Hand values: a.txt has "second line TODO fix"; "hello from hai" is 14 bytes; the proposal says "I would write 14 bytes to new file hello.txt"; a write happens ONLY after a yes.
+# Controls: escapes and private names are refused THROUGH the chat and the outside file stays untouched; a refused or cancelled write leaves no file; file contents never reach the
+# ledger (a TOOL row has the status and the size only); with no tools.pdl every tool phrase gets "Tools are off"; a read-only permissions file refuses a write before it is proposed;
+# "read a book" is an ordinary sentence, and a real tool phrase dismisses a pending question.
+# DEBT: absolute paths, like the other hai cases.
+
+RESULTS | ../results/hai_chat_tools.txt
+ENV | LC_ALL | C
+
+CASE    | chat-tools
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/hai_tool | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_tool.c
+EXPECT_EXIT | 0 | tool-builds
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -I/home/no/Desktop/github/work/#.hai/harnecient-hai/ops | -o | $T/hai_chat | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat.c | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat_core.c
+EXPECT_EXIT | 0 | chat-builds
+RUN | cp | -r | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/d
+RUN | cp | -r | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/d2
+RUN | cp | -r | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/d3
+MKDIR | box/root/sub
+MKDIR | box/outside
+WRITE | box/root/a.txt | hello world\nsecond line TODO fix
+WRITE | box/root/sub/b.txt | deep file\nTODO here too
+WRITE | box/root/prod.env | TOKEN=abc
+WRITE | box/outside/o.txt | OUTSIDE SECRET
+WRITE | box/perms.pdl | ALLOW | read\nALLOW | ls\nALLOW | grep\nALLOW | write\nALLOW | replace
+WRITE | box/perms_ro.pdl | ALLOW | read\nALLOW | ls\nALLOW | grep
+RUN | ln | -s | $T/box/outside/o.txt | $T/box/root/escape.txt
+APPEND | box/root/long.txt | line 1 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 2 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 3 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 4 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 5 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 6 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 7 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 8 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 9 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 10 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 11 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 12 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 13 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 14 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 15 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 16 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 17 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 18 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 19 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 20 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 21 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 22 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 23 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 24 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 25 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 26 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 27 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 28 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 29 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 30 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 31 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 32 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 33 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 34 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 35 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 36 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 37 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 38 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 39 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 40 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 41 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 42 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 43 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 44 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 45 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 46 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 47 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 48 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 49 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+APPEND | box/root/long.txt | line 50 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+WRITE | d/tools.pdl | ROOT | $T/box/root\nBIN | $T/hai_tool\nPERMS | $T/box/perms.pdl
+WRITE | d3/tools.pdl | ROOT | $T/box/root\nBIN | $T/hai_tool\nPERMS | $T/box/perms_ro.pdl
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | read file a.txt
+EXPECT_OUT | second line TODO fix | read-shows-the-file
+EXPECT_OUT_LACKS | confidence | a-tool-result-has-no-confidence-suffix
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | ls
+EXPECT_OUT | sub/ | ls-lists-a-folder
+EXPECT_OUT | 1 entries hidden: private names | ls-hides-the-private-file-and-says-so
+EXPECT_OUT_LACKS | prod.env | ls-does-not-show-the-private-name
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | grep TODO
+EXPECT_OUT | a.txt:2:second line TODO fix | grep-finds-in-the-root
+EXPECT_OUT | sub/b.txt:2:TODO here too | grep-recurses
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | search for TODO in sub
+EXPECT_OUT_LACKS | a.txt | search-for-in-a-folder-searches-only-there
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | show file sub/b.txt
+EXPECT_OUT | deep file | show-file-reads
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | read ../outside/o.txt
+EXPECT_OUT | I cannot do that: ".." is not allowed in a path | escape-dotdot-is-refused-through-the-chat
+EXPECT_OUT_LACKS | OUTSIDE SECRET | dotdot-leaks-nothing
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | read escape.txt
+EXPECT_OUT | leaves the sandbox | escape-symlink-is-refused-through-the-chat
+EXPECT_OUT_LACKS | OUTSIDE SECRET | symlink-leaks-nothing
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | read prod.env
+EXPECT_OUT | deny list | private-file-is-refused-through-the-chat
+EXPECT_OUT_LACKS | TOKEN=abc | private-file-leaks-nothing
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | write file ../hack.txt with x
+EXPECT_OUT | I cannot do that | a-write-escape-is-refused-before-it-is-proposed
+EXPECT_NOFILE | box/hack.txt | no-file-was-written-beside-the-root
+EXPECT_HAS | box/outside/o.txt | OUTSIDE SECRET | the-outside-file-is-untouched
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | read a book
+EXPECT_OUT | What does it mean | read-a-book-is-an-ordinary-sentence-and-hai-asks
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | ls
+EXPECT_OUT | a.txt | a-tool-phrase-dismisses-the-pending-question-and-runs
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | what is 3 plus 4
+EXPECT_OUT | 3 plus 4 is 7. | control-the-calc-tool-still-works-with-the-file-tools-on
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | how are you today
+EXPECT_OUT | always the same | control-ordinary-conversation-still-works
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | write file hello.txt with hello from hai
+EXPECT_OUT | I would write 14 bytes to new file hello.txt. Say yes | write-is-only-proposed
+EXPECT_NOFILE | box/root/hello.txt | nothing-is-written-before-the-yes
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | yes
+EXPECT_OUT | wrote 14 bytes to hello.txt | yes-runs-the-write
+EXPECT_HAS | box/root/hello.txt | hello from hai | the-file-has-the-text
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | yes
+EXPECT_OUT_LACKS | wrote | control-a-second-yes-writes-nothing
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | write file hello.txt with again
+EXPECT_OUT | the file exists | write-never-overwrites-through-the-chat
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | replace file hello.txt with second version
+EXPECT_OUT | I would replace 14 bytes over hello.txt | replace-is-only-proposed
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | banana
+EXPECT_OUT | I did not change any file | anything-else-cancels
+EXPECT_HAS | box/root/hello.txt | hello from hai | the-cancelled-replace-changed-nothing
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | replace file hello.txt with second version
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | ok
+EXPECT_OUT | replaced hello.txt with 14 bytes | ok-confirms-the-replace
+EXPECT_HAS | box/root/hello.txt | second version | the-file-has-the-new-text
+EXPECT_HAS | box/root/hello.txt.hai-bak | hello from hai | the-old-text-is-kept
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | write file n.txt with one
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | read a.txt
+EXPECT_OUT | I did not change the earlier file | a-new-tool-phrase-cancels-the-pending-write
+EXPECT_OUT | second line TODO fix | and-the-new-phrase-still-runs
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | yes
+EXPECT_NOFILE | box/root/n.txt | the-cancelled-write-never-happens-even-after-a-late-yes
+EXPECT_HAS | $T/c.ledger | TOOL\p1 | tool-rows-are-written
+EXPECT_HAS | $T/c.ledger | \pread\pa.txt\pok\p | the-read-is-logged-with-its-status
+EXPECT_HAS | $T/c.ledger | \pread\pprod.env\prefused\p | the-refusal-is-logged
+EXPECT_HAS | $T/c.ledger | TOOLPROP\p | the-proposal-is-logged
+EXPECT_LACKS | $T/c.ledger | second line TODO fix | file-contents-are-not-stored-in-the-ledger
+EXPECT_LACKS | $T/c.ledger | OUTSIDE SECRET | the-outside-secret-is-not-in-the-ledger
+EXPECT_LACKS | $T/c.ledger | TOKEN=abc | the-private-token-is-not-in-the-ledger
+RUN | $T/hai_chat | turn | $T/d2 | $T/o.ledger | read file a.txt
+EXPECT_OUT | Tools are off here | control-no-tools-pdl-means-off
+EXPECT_OUT_LACKS | second line | control-nothing-is-read-when-off
+RUN | $T/hai_chat | turn | $T/d2 | $T/o.ledger | write file z.txt with x
+EXPECT_OUT | Tools are off here | control-write-is-off-too
+EXPECT_NOFILE | box/root/z.txt | control-nothing-is-written-when-off
+RUN | $T/hai_chat | turn | $T/d3 | $T/r.ledger | read file a.txt
+EXPECT_OUT | second line TODO fix | control-read-works-under-the-read-only-file
+RUN | $T/hai_chat | turn | $T/d3 | $T/r.ledger | write file y.txt with x
+EXPECT_OUT | not allowed by the permissions file | a-write-is-refused-before-it-is-proposed
+EXPECT_NOFILE | box/root/y.txt | no-file-under-the-read-only-file
+RUN | $T/hai_chat | turn | $T/d3 | $T/r.ledger | yes
+EXPECT_NOFILE | box/root/y.txt | a-yes-after-a-refusal-writes-nothing
+# a result bigger than the buffer is cut AND says so (no stage truncates silently); a small one is shown whole
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | read file long.txt
+EXPECT_OUT | line 1 xxxxxxxxxx | a-long-file-starts-with-its-first-line
+EXPECT_OUT | output cut here | a-long-result-says-it-was-cut
+EXPECT_OUT_LACKS | line 50 | the-cut-part-is-not-shown
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | read file a.txt
+EXPECT_OUT_LACKS | output cut here | control-a-short-result-has-no-cut-note
+EXPECT_LACKS | $T/c.ledger | xxxxxxxxxx | the-long-file-text-is-not-in-the-ledger

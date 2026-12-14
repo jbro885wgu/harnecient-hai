@@ -1,0 +1,123 @@
+# hai_web_parity_tools (2026-12-14): the TOOL PHRASE GRAMMAR on both engines. With no runner (C with no tools.pdl, and the web engine always) every tool phrase gets the fixed reply
+# r_tools_off, and an ordinary sentence ("read a book", "show me the menu") is NOT a tool phrase. The literals were produced by the C tool and read one by one; the JS engine is checked
+# against the same literal, so a drift of either grammar fails. The sequence matters: "read a book" makes hai ask about "read", and the next lines are answered in that state.
+# Needs node. DEBT: absolute paths, like the other hai cases.
+
+RESULTS | ../results/hai_web_parity_tools.txt
+ENV | LC_ALL | C
+ENV | HAI_NOW | 1700000000
+
+CASE    | parity-tools
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -I/home/no/Desktop/github/work/#.hai/harnecient-hai/ops | -o | $T/hai_chat | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat.c | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat_core.c
+EXPECT_EXIT | 0 | chat-builds
+RUN | touch | $T/c.led | $T/j.led
+EXPECT_EXIT | 0 | both-ledgers-start-empty
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | read file a.txt
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t01-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | read file a.txt
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t01-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | read a.txt
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t02-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | read a.txt
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t02-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | cat notes/b.md
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t03-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | cat notes/b.md
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t03-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | open file x.md
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t04-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | open file x.md
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t04-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | show file sub/c.txt
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t05-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | show file sub/c.txt
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t05-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | ls
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t06-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | ls
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t06-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | ls sub
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t07-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | ls sub
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t07-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | list files in src
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t08-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | list files in src
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t08-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | list files
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t09-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | list files
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t09-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | grep TODO
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t10-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | grep TODO
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t10-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | grep TODO in sub
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t11-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | grep TODO in sub
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t11-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | search for foo bar in docs
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t12-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | search for foo bar in docs
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t12-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | grep "two words" in docs
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t13-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | grep "two words" in docs
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t13-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | write file n.txt with hello
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t14-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | write file n.txt with hello
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t14-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | save file n.txt with hello there
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t15-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | save file n.txt with hello there
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t15-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | create n.txt with hi
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t16-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | create n.txt with hi
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t16-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | replace file a.txt with new text
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t17-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | replace file a.txt with new text
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t17-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | /read x.txt
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t18-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | /read x.txt
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t18-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | /ls
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t19-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | /ls
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t19-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | please read file a.txt
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t20-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | please read file a.txt
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t20-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | show me the menu
+EXPECT_OUT_IS | I know: hi, help, account, nav, bye. Numbers work too: 1 help, 2 quit. (confidence 19%) | t21-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | show me the menu
+EXPECT_OUT_IS | I know: hi, help, account, nav, bye. Numbers work too: 1 help, 2 quit. (confidence 19%) | t21-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | read a book
+EXPECT_OUT_IS | I do not know "read" yet. What does it mean to you? (type skip to pass) (confidence 0%) | t22-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | read a book
+EXPECT_OUT_IS | I do not know "read" yet. What does it mean to you? (type skip to pass) (confidence 0%) | t22-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | ls
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t23-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | ls
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t23-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | tell me about plant
+EXPECT_OUT_IS | I do not know "plant" yet. What does it mean to you? (type skip to pass) (confidence 0%) | t24-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | tell me about plant
+EXPECT_OUT_IS | I do not know "plant" yet. What does it mean to you? (type skip to pass) (confidence 0%) | t24-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | list the files please
+EXPECT_OUT_IS | Thank you. I will remember what you said about "plant": list the files please (confidence 100%) | t25-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | list the files please
+EXPECT_OUT_IS | Thank you. I will remember what you said about "plant": list the files please (confidence 100%) | t25-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | write a poem
+EXPECT_OUT_IS | I do not know "write" yet. What does it mean to you? (type skip to pass) (confidence 0%) | t26-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | write a poem
+EXPECT_OUT_IS | I do not know "write" yet. What does it mean to you? (type skip to pass) (confidence 0%) | t26-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | replace the word
+EXPECT_OUT_IS | Thank you. I will remember what you said about "write": replace the word (confidence 100%) | t27-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | replace the word
+EXPECT_OUT_IS | Thank you. I will remember what you said about "write": replace the word (confidence 100%) | t27-js

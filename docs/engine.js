@@ -85,7 +85,7 @@
   // One pass over the ledger, like replay() in C (the order of taught, alias, say and marked entries matters: a forget moves the last one into the hole).
   function replay(ledger, today, seeds) {
     var st = { state: "start", name: "", turns: 0, gradesToday: 0, lastConcept: "", lastReply: "", lastGradedTurn: -1,
-               concepts: {}, replies: {}, pending: "", taught: [], marked: [], alias: [], say: [] };
+               concepts: {}, replies: {}, pending: "", taught: [], marked: [], alias: [], say: [], propVerb: "" };
     function add(map, id, rw, pu) { if (!map[id]) map[id] = { r: 0, p: 0 }; map[id].r += rw; map[id].p += pu; }
     function define(word, meaning) {
       var k = idx(st.taught, "word", word);
@@ -102,6 +102,8 @@
         if (f[6] === "store_name") st.name = f[7];
         if (f[6] === "ask_word") st.pending = f[7]; else st.pending = "";
         if (f[6] === "store_meaning" && f[7]) define(f[7], f[2]);
+      } else if (line.indexOf("TOOLPROP|") === 0) {
+        f = splitKeep(line); if (f.length >= 5) st.propVerb = f[2];      // a write or replace hai proposed (the web engine can only note it)
       } else if (line.indexOf("DEFINE|") === 0) {
         f = splitKeep(line); if (f.length >= 4) define(f[2], f[3]);
       } else if (line.indexOf("ALIAS|") === 0) {
@@ -210,6 +212,71 @@
     return a + " " + oname + " " + b + " is " + r + ".";
   }
 
+  // TOOLS (2026-12-14, book/30): the web engine can RECOGNISE a tool phrase (the same grammar as the C engine, so the two answer alike) but never runs one:
+  // there are no real folders in a browser, so every tool phrase gets the fixed reply r_tools_off.
+  function tlKw(s, w) {
+    if (s.p.slice(0, w.length).toLowerCase() !== w) return false;
+    var c = s.p.charAt(w.length); if (c && c !== " " && c !== "\t") return false;
+    s.p = s.p.slice(w.length).replace(/^[ \t]+/, ""); return true;
+  }
+  function tlTrim(x) {
+    x = x.replace(/[ \t]+$/, "");
+    if (x.length >= 2 && ((x[0] === '"' && x[x.length - 1] === '"') || (x[0] === "'" && x[x.length - 1] === "'") || (x[0] === "`" && x[x.length - 1] === "`"))) x = x.slice(1, -1);
+    return x;
+  }
+  function tlPathlike(x) { return x.length > 0 && x.indexOf(" ") < 0 && (x.indexOf(".") >= 0 || x.indexOf("/") >= 0); }
+  function toolParse(clean) {
+    var s = { p: clean.replace(/^[ \t]+/, "") }, slash = false, rest, hadFile;
+    if (s.p.charAt(0) === "/") { slash = true; s.p = s.p.slice(1); }
+    tlKw(s, "please");
+    if (tlKw(s, "read") || tlKw(s, "cat") || tlKw(s, "open") || tlKw(s, "show")) {
+      hadFile = tlKw(s, "file");
+      rest = tlTrim(s.p);
+      if (!rest || rest.indexOf(" ") >= 0) return null;
+      if (!hadFile && !slash && !tlPathlike(rest)) return null;
+      return { verb: "read", a1: rest, a2: "" };
+    }
+    if (tlKw(s, "ls")) { tlKw(s, "in"); rest = tlTrim(s.p); if (rest.indexOf(" ") >= 0) return null; return { verb: "ls", a1: rest, a2: "" }; }
+    if (tlKw(s, "list")) {
+      if (!(tlKw(s, "files") || tlKw(s, "file") || tlKw(s, "folder") || tlKw(s, "directory"))) return null;
+      tlKw(s, "in"); rest = tlTrim(s.p); if (rest.indexOf(" ") >= 0) return null;
+      return { verb: "ls", a1: rest, a2: "" };
+    }
+    var search = false;
+    if (tlKw(s, "grep") || (tlKw(s, "search") && tlKw(s, "for"))) search = true;
+    if (search) {
+      rest = s.p;
+      if (!rest.replace(/^[ \t]+/, "")) return null;
+      var pat = "", path = "", q = rest.charAt(0);
+      if (q === '"' || q === "'" || q === "`") {
+        var e = rest.indexOf(q, 1);
+        if (e >= 0) { pat = rest.slice(1, e); var r2 = { p: rest.slice(e + 1).replace(/^[ \t]+/, "") }; tlKw(r2, "in"); path = r2.p; }
+      }
+      if (!pat) {
+        var at = -1, lower = rest.toLowerCase(), from = 0, hit;
+        while ((hit = lower.indexOf(" in ", from)) >= 0) { at = hit; from = hit + 4; }
+        if (at >= 0 && rest.slice(at + 4).replace(/^[ \t]+/, "").indexOf(" ") < 0) { pat = rest.slice(0, at); path = rest.slice(at + 4).replace(/^[ \t]+/, ""); }
+        else pat = rest;
+      }
+      pat = tlTrim(pat); path = tlTrim(path);
+      if (!pat) return null;
+      return { verb: "grep", a1: pat, a2: path };
+    }
+    var isrep = false, iswrite = false;
+    if (tlKw(s, "write") || tlKw(s, "create") || tlKw(s, "save")) iswrite = true;
+    else if (tlKw(s, "replace")) isrep = true;
+    if (iswrite || isrep) {
+      hadFile = tlKw(s, "file");
+      if (isrep && !hadFile && !slash) return null;
+      var k = 0; while (k < s.p.length && s.p.charAt(k) !== " ") k++;
+      var pth = s.p.slice(0, k), r = { p: s.p.slice(k).replace(/^[ \t]+/, "") };
+      if (!tlKw(r, "with") && !tlKw(r, "containing") && !slash) return null;
+      if (!pth || (!hadFile && !slash && !tlPathlike(pth))) return null;
+      return { verb: isrep ? "replace" : "write", a1: tlTrim(pth), a2: tlTrim(r.p) };
+    }
+    return null;
+  }
+
   function turn(data, ledger, input, now) {
     var clean = clean1(input);
     if (clean.length > data.rules.input_max) clean = clean.slice(0, data.rules.input_max);
@@ -262,8 +329,23 @@
       }
     }
 
+    var toolDone = false, toolOut = "", toolConcept = "";
+    if (st.state !== "await_name" && st.state !== "done") {      // TOOLS: recognised, never run (see toolParse)
+      var tp = toolParse(clean), awaiting = st.state === "await_confirm", cancelledEarlier = false;
+      if (awaiting && tp) { awaiting = false; cancelledEarlier = true; } else if (awaiting) tp = null;
+      if (awaiting || tp) {
+        toolDone = true; conf = 100; action = "none"; typed = ""; replyId = "r_tool"; to = "idle";
+        if (awaiting) { toolOut = st.propVerb ? "OK, I did not change any file. (Say the command again if you still want it.)" : "There was nothing to confirm."; toolConcept = "tool:cancel"; }
+        else {
+          replyId = "r_tools_off"; to = cancelledEarlier ? "idle" : st.state; conf = 0; toolConcept = "tool:off";
+          why = "this is a tool phrase, but tools are off here (no runner or no sandbox is configured), so I said so";
+        }
+        concept = toolConcept;
+      }
+    }
+
     var tword = "", tmean = "";
-    if (rule(data, "teach_enabled", 0) > 0 && st.state !== "await_name" && st.state !== "done") {
+    if (!toolDone && rule(data, "teach_enabled", 0) > 0 && st.state !== "await_name" && st.state !== "done") {
       var minlen = rule(data, "teach_min_len", 3); if (minlen < 1) minlen = 3;
       var mult = rule(data, "attn_high_mult", 1); if (mult < 1) mult = 1;
       if (st.state === "await_meaning" && st.pending) {
@@ -327,6 +409,7 @@
 
     var text = "I don't know that yet.";
     data.replies.some(function (rp) { if (rp.id === replyId) { text = rp.text; return true; } return false; });
+    if (toolDone && toolOut) text = toolOut;   // a tool result or cancel is shown as is, with no confidence suffix
     if (tword) { text = text.split("{word}").join(tword); text = text.split("{meaning}").join(tmean); text = text.split("{say}").join(tmean); }
     if (text.indexOf("{name}") >= 0) {
       var who = action === "store_name" ? typed : st.name;
@@ -344,7 +427,7 @@
     ledger.push("SAID|" + now + "|" + (st.turns + 1) + "|" + slashes(text));
     ledger.push("WHY|" + now + "|" + (st.turns + 1) + "|" + slashes(why));
     var code = (to === "done" && st.state !== "done") ? 1 : 0;
-    return { text: text + " (confidence " + conf + "%)", code: code, row: row };
+    return { text: (toolDone && toolOut) ? text : text + " (confidence " + conf + "%)", code: code, row: row };
   }
 
   // Same checks, same order, same exit codes as hai_chat_grade() in C.

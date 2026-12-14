@@ -17,3 +17,5 @@ REPLY | r_limit | I cannot answer that kind of question yet. I can only say what
 REPLY | r_howru | I am a small program, so I am always the same. I can tell you what words mean. Ask me about a word you have learned.
 REPLY | r_yourname | Your name is {name}.
 REPLY | r_noname | I do not know your name yet. What name should I use for you?
+REPLY | r_tool | (tool)
+REPLY | r_tools_off | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none.
