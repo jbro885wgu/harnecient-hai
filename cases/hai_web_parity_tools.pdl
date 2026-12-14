@@ -145,3 +145,43 @@ RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/cha
 EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t33-c
 RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | write file x.txt with word001 word002 word003 word004 word005 word006 word007 word008 word009 word010 word011 word012 word013 word014 word015 word016 word017 word018 word019 word020 word021 word022 word023 word024 word025 word026 word027 word028 word029 word030 word031 word032 word033 word034 word035 word036 word037 word038 word039 word040 word041 word042 word043 word044 word045 word046 word047 word048 word049 word050 word051 word052 word053 word054 word055 word056 word057 word058 word059 word060 word061 word062 word063 word064 word065 word066 word067 word068 word069 word070 word071 word072 word073 word074 word075 word076 word077 word078 word079 word080 word081 word082 word083 word084 word085 word086 word087 word088 word089 word090
 EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t33-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | plan scan: grep TODO then write file x.txt with ${last}
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t34-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | plan scan: grep TODO then write file x.txt with ${last}
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t34-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | plans
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t35-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | plans
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t35-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | show plan scan
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t36-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | show plan scan
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t36-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | run plan scan with a b
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t37-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | run plan scan with a b
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t37-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | define plan z as ls
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t38-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | define plan z as ls
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t38-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | forget plan z
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t39-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | forget plan z
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t39-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | plan trip: ls
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t40-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | plan trip: ls
+EXPECT_OUT_IS | Tools are off here. They need the native hai with a sandbox folder; the web demo and this window have none. (confidence 0%) | t40-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | run the plan
+EXPECT_OUT_IS | I do not know "plan" yet. What does it mean to you? (type skip to pass) (confidence 0%) | t41-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | run the plan
+EXPECT_OUT_IS | I do not know "plan" yet. What does it mean to you? (type skip to pass) (confidence 0%) | t41-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | show plan
+EXPECT_OUT_IS | Thank you. I will remember what you said about "plan": show plan (confidence 100%) | t42-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | show plan
+EXPECT_OUT_IS | Thank you. I will remember what you said about "plan": show plan (confidence 100%) | t42-js
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/c.led | plan my trip to paris
+EXPECT_OUT_IS | You taught me about "plan": show plan (confidence 17%) | t43-c
+RUN | node | /home/no/Desktop/github/work/#.hai/harnecient-hai/docs/engine.js | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/j.led | plan my trip to paris
+EXPECT_OUT_IS | You taught me about "plan": show plan (confidence 17%) | t43-js

@@ -281,6 +281,32 @@
     return null;
   }
 
+  // PLANS (2026-12-14, book/30 section 9): recognised, never run in the browser (tools are off there). Mirrors plan_parse in the C engine.
+  function planParse(clean) {
+    var s = { p: clean.replace(/^[ \t]+/, "") };
+    if (s.p.charAt(0) === "/") s.p = s.p.slice(1);
+    tlKw(s, "please");
+    var kind = 0, def = 0;
+    if (tlKw(s, "plans")) return s.p ? 0 : 2;
+    if (tlKw(s, "list")) return (tlKw(s, "plans") && !s.p) ? 2 : 0;
+    if (tlKw(s, "define")) { if (!tlKw(s, "plan")) return 0; def = 1; }
+    else if (tlKw(s, "plan")) def = 2;
+    else if (tlKw(s, "show")) { if (!tlKw(s, "plan")) return 0; kind = 3; }
+    else if (tlKw(s, "run") || tlKw(s, "do")) { if (!tlKw(s, "plan")) return 0; kind = 4; }
+    else if (tlKw(s, "forget") || tlKw(s, "delete")) { if (!tlKw(s, "plan")) return 0; kind = 5; }
+    else return 0;
+    var k = 0; while (k < s.p.length && /[A-Za-z0-9-]/.test(s.p.charAt(k)) && k < 47) k++;
+    if (k === 0 || k > 40) return 0;
+    var q = { p: s.p.slice(k).replace(/^[ \t]+/, "") };
+    if (def) {
+      if (q.p.charAt(0) === ":") q.p = q.p.slice(1); else if (def === 1 && tlKw(q, "as")) { /* ok */ } else return 0;
+      q.p = q.p.replace(/^[ \t]+/, "");
+      return q.p ? 1 : 0;
+    }
+    if (kind === 4) return 4;
+    return q.p ? 0 : kind;
+  }
+
   function turn(data, ledger, input, now) {
     var clean = clean1(input);
     var cleanFull = clean;      // tool phrases are parsed from the untruncated line, as in C
@@ -336,7 +362,7 @@
 
     var toolDone = false, toolOut = "", toolConcept = "";
     if (st.state !== "await_name" && st.state !== "done") {      // TOOLS: recognised, never run (see toolParse)
-      var tp = toolParse(cleanFull), awaiting = st.state === "await_confirm", cancelledEarlier = false;
+      var tp = toolParse(cleanFull) || (planParse(cleanFull) ? { verb: "plan" } : null), awaiting = st.state === "await_confirm", cancelledEarlier = false;
       if (awaiting && tp) { awaiting = false; cancelledEarlier = true; } else if (awaiting) tp = null;
       if (awaiting || tp) {
         toolDone = true; conf = 100; action = "none"; typed = ""; replyId = "r_tool"; to = "idle";

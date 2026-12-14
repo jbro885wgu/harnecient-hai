@@ -1,0 +1,18 @@
+# plans (2026-12-14): starter PLANS for a software project folder; load with /pack plans. Each PLAN row is checked like a plan typed in chat (every step a tool phrase, placeholders never a path).
+# Drafted by the free worker cline (judged by running all 8 through the real chat on a fixture project, then read line by line by the supervisor); needs tools turned on (chat/data/tools.pdl).
+# show the project readme
+PLAN | show-readme | read file README.md
+# list the source folder
+PLAN | list-src | ls src
+# find a word in main.c and save the matching lines
+PLAN | find-word-save | grep ${1} in src/main.c then write file found-lines.txt with ${last}
+# show the util source file
+PLAN | show-util | read file src/util.c
+# list the tests folder
+PLAN | list-tests | ls tests
+# copy the todo notes to a new file
+PLAN | copy-todo | read file notes/todo.txt then write file todo-copy.txt with ${last}
+# search the guide for a term
+PLAN | search-guide | grep ${1} in docs/guide.md
+# back up main.c to a new file
+PLAN | backup-main | read file src/main.c then write file main-backup.c with ${last}

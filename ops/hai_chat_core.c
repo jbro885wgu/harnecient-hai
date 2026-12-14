@@ -161,6 +161,7 @@ typedef struct {
     struct { char word[64], text[200]; } say[TMAX]; int nsay;         /* SAY rows: the person's own answer for a word */
     struct { char word[64], id[96]; } act[TMAX]; int nact;            /* ACT rows: a word the person bound to an allow-listed action id (hai only PROPOSES its command) */
     char prop_verb[16], prop_path[256], prop_text[1536];            /* TOOLPROP row: a write or replace hai proposed and is waiting for the person to confirm */
+    struct { char name[48]; char steps[1024]; } plan[32]; int nplan;   /* PLANDEF rows: a named chain of tool phrases joined by " then " (book/30 section 9) */
 } ledger_t;
 
 static count_t *count_for(count_t *arr, int *n, int max, const char *id) {
@@ -222,6 +223,16 @@ static void replay_line(ledger_t *L, char *line, long today) {
             /* the teach loop: ask_word leaves a word pending; store_meaning turns the typed line into that word's meaning */
             if (strcmp(fld[6], "ask_word") == 0) snprintf(L->pending, sizeof L->pending, "%s", fld[7]); else L->pending[0] = 0;
             if (strcmp(fld[6], "store_meaning") == 0 && fld[7][0]) l_define(L, fld[7], fld[2]);
+        } else if (strncmp(line, "PLANDEF|", 8) == 0) {
+            char *fld[6]; int nf = split_keep(line, fld, 6);           /* PLANDEF|unix|name|steps|origin */
+            if (nf >= 4) {
+                int k = -1; for (int i = 0; i < L->nplan; i++) if (strcmp(L->plan[i].name, fld[2]) == 0) k = i;
+                if (k < 0 && L->nplan < 32) k = L->nplan++;
+                if (k >= 0) { snprintf(L->plan[k].name, sizeof L->plan[k].name, "%.47s", fld[2]); snprintf(L->plan[k].steps, sizeof L->plan[k].steps, "%.1023s", fld[3]); }
+            }
+        } else if (strncmp(line, "PLANDEL|", 8) == 0) {
+            char *fld[4]; int nf = split_keep(line, fld, 4);           /* PLANDEL|unix|name */
+            if (nf >= 3) for (int i = 0; i < L->nplan; i++) if (strcmp(L->plan[i].name, fld[2]) == 0) { L->plan[i] = L->plan[--L->nplan]; break; }
         } else if (strncmp(line, "TOOLPROP|", 9) == 0) {
             char *fld[6]; int nf = split_keep(line, fld, 6);           /* TOOLPROP|unix|verb|path|text */
             if (nf >= 5) { snprintf(L->prop_verb, sizeof L->prop_verb, "%.15s", fld[2]); snprintf(L->prop_path, sizeof L->prop_path, "%.255s", fld[3]); snprintf(L->prop_text, sizeof L->prop_text, "%.1535s", fld[4]); }
@@ -508,6 +519,183 @@ static int tool_parse(const char *clean, char *verb, size_t vc, char *a1, size_t
     return 0;
 }
 
+/* ---- PLANS (2026-12-14; book/30 section 9): a plan is a named chain of tool phrases joined by " then ", stored as a PLANDEF row in the person's own ledger.
+ * Phrases: plan NAME: STEP then STEP | define plan NAME as STEPS | plans | list plans | show plan NAME | run plan NAME [with A B C] | forget plan NAME.
+ * Rules: at most 8 steps and 32 plans; every step must itself be a tool phrase; a plan never runs another plan (no recursion) and has no loop or branch; the steps run in order and
+ * STOP at the first refusal; a plan with a write or replace step is confirmed ONCE ("say yes to run all N steps"). ${last} (the previous step's output) and ${1} ${2} ${3} (the words after
+ * "with") may appear ONLY as the text of a write or replace or as a grep pattern, never as a path: text read from a file cannot choose where a later step writes. ---- */
+#define PLAN_MAXSTEPS 8
+static int plan_parse(const char *clean, char *name, size_t nc, char *rest, size_t rc_) {
+    const char *p = tl_skip(clean);
+    if (*p == '/') p++;
+    tl_kw(&p, "please");
+    name[0] = rest[0] = 0;
+    int kind = 0, def = 0;
+    if (tl_kw(&p, "plans")) return *p ? 0 : 2;
+    if (tl_kw(&p, "list")) return (tl_kw(&p, "plans") && !*p) ? 2 : 0;
+    if (tl_kw(&p, "define")) { if (!tl_kw(&p, "plan")) return 0; def = 1; }
+    else if (tl_kw(&p, "plan")) def = 2;
+    else if (tl_kw(&p, "show")) { if (!tl_kw(&p, "plan")) return 0; kind = 3; }
+    else if (tl_kw(&p, "run") || tl_kw(&p, "do")) { if (!tl_kw(&p, "plan")) return 0; kind = 4; }
+    else if (tl_kw(&p, "forget") || tl_kw(&p, "delete")) { if (!tl_kw(&p, "plan")) return 0; kind = 5; }
+    else return 0;
+    size_t k = 0;
+    while (p[k] && (isalnum((unsigned char)p[k]) || p[k] == '-') && k < nc - 1) { name[k] = (char)tolower((unsigned char)p[k]); k++; }
+    name[k] = 0;
+    if (k == 0 || k > 40) return 0;
+    const char *q = tl_skip(p + k);
+    if (def) {
+        if (*q == ':') q++; else if (def == 1 && tl_kw(&q, "as")) { /* define plan NAME as STEPS */ } else return 0;
+        q = tl_skip(q);
+        if (!*q) return 0;
+        tl_cp(rest, rc_, q); return 1;
+    }
+    if (kind == 4) { tl_kw(&q, "with"); tl_cp(rest, rc_, q); return 4; }
+    return *q ? 0 : kind;
+}
+/* split steps on " then " (case-insensitive); returns the count, steps copied into st[][]; 0 on too many or none */
+static int plan_split(const char *steps, char st[][400]) {
+    int n = 0; const char *s = steps;
+    for (;;) {
+        const char *at = strcasestr(s, " then ");
+        size_t len = at ? (size_t)(at - s) : strlen(s);
+        if (n >= PLAN_MAXSTEPS) return 0;
+        snprintf(st[n], 400, "%.*s", (int)(len < 399 ? len : 399), s);
+        char *t = st[n]; while (*t == ' ') t++; if (t != st[n]) memmove(st[n], t, strlen(t) + 1);
+        size_t l = strlen(st[n]); while (l > 0 && st[n][l - 1] == ' ') st[n][--l] = 0;
+        if (!st[n][0]) return 0;
+        n++;
+        if (!at) break;
+        s = at + 6;
+    }
+    return n;
+}
+/* a plan name as the chat grammar allows it: lowercase letters, digits and hyphens, 1 to 40 */
+static int plan_name_ok(const char *s, char *out, size_t cap) {
+    size_t k = 0; if (!s || !s[0]) return 0;
+    for (const char *p = s; *p; p++) { if (!(isalnum((unsigned char)*p) || *p == '-') || k + 1 >= cap || k >= 40) return 0; out[k++] = (char)tolower((unsigned char)*p); }
+    out[k] = 0; return k > 0;
+}
+static int plan_has_ph(const char *s) { return strstr(s, "${") != NULL; }
+/* validate a whole plan text; returns the number of steps, or 0 with the reason in err */
+static int plan_validate(const char *steps, char *err, size_t ec) {
+    char st[PLAN_MAXSTEPS][400];
+    int n = plan_split(steps, st);
+    if (n == 0) { snprintf(err, ec, "a plan needs 1 to %d steps joined by \"then\", each a tool phrase", PLAN_MAXSTEPS); return 0; }
+    for (int i = 0; i < n; i++) {
+        char tv[16], a1[LINE], a2[LINE];
+        if (!tool_parse(st[i], tv, sizeof tv, a1, sizeof a1, a2, sizeof a2)) { snprintf(err, ec, "step %d (\"%.60s\") is not a tool phrase", i + 1, st[i]); return 0; }
+        for (const char *p = st[i]; (p = strstr(p, "${")) != NULL; p += 2) {
+            const char *e = strchr(p, '}');
+            if (!e || e - p - 2 > 4 || !(!strncmp(p + 2, "last", 4) || (p[2] >= '1' && p[2] <= '3' && p[3] == '}'))) { snprintf(err, ec, "step %d has an unknown placeholder (only ${last} ${1} ${2} ${3})", i + 1); return 0; }
+            if (!strncmp(p + 2, "last", 4) && i == 0) { snprintf(err, ec, "step 1 cannot use ${last}: there is no earlier step"); return 0; }
+        }
+        int path_ph = (!strcmp(tv, "grep")) ? plan_has_ph(a2) : (!strcmp(tv, "write") || !strcmp(tv, "replace")) ? plan_has_ph(a1) : plan_has_ph(a1);
+        int allowed_ph = (!strcmp(tv, "grep") && plan_has_ph(a1)) || ((!strcmp(tv, "write") || !strcmp(tv, "replace")) && plan_has_ph(a2));
+        if (path_ph) { snprintf(err, ec, "step %d: a placeholder may only be the text of a write or replace or a grep pattern, never a path", i + 1); return 0; }
+        if (!allowed_ph && plan_has_ph(st[i])) { snprintf(err, ec, "step %d: a placeholder is not allowed in a %s step", i + 1, tv); return 0; }
+    }
+    return n;
+}
+static int plan_changes_files(const char *steps) {
+    char st[PLAN_MAXSTEPS][400]; int n = plan_split(steps, st);
+    for (int i = 0; i < n; i++) { char tv[16], a1[LINE], a2[LINE]; if (tool_parse(st[i], tv, sizeof tv, a1, sizeof a1, a2, sizeof a2) && (!strcmp(tv, "write") || !strcmp(tv, "replace"))) return 1; }
+    return 0;
+}
+static void plan_subst(const char *step, const char *last, char args[3][200], char *out, size_t cap) {
+    size_t o = 0; const char *p = step;
+    while (*p && o + 1 < cap) {
+        if (p[0] == '$' && p[1] == '{') {
+            const char *v = NULL;
+            if (!strncmp(p + 2, "last}", 5)) { v = last; p += 7; }
+            else if (p[2] >= '1' && p[2] <= '3' && p[3] == '}') { v = args[p[2] - '1']; p += 4; }
+            if (v) { size_t l = strlen(v); if (l > cap - 1 - o) l = cap - 1 - o; memcpy(out + o, v, l); o += l; continue; }
+        }
+        out[o++] = *p++;
+    }
+    out[o] = 0;
+}
+typedef struct { char out[8192]; char log[8192]; char prop[1900]; int confirm; char said[240]; char why[300]; } plan_res_t;
+/* run one tool phrase through the runner; fills res; returns the tool exit status */
+static int plan_run_one(const char *datadir, const char *tv, const char *a1, const char *a2, char *res, size_t cap) {
+    const char *args[2] = { a1, a2 };
+    int na = !strcmp(tv, "grep") ? (a2[0] ? 2 : 1) : (!strcmp(tv, "write") || !strcmp(tv, "replace")) ? 2 : (a1[0] ? 1 : 0);
+    return g_tool_runner(datadir, tv, args, na, res, cap);
+}
+static void plan_run(const char *datadir, const ledger_t *L, const char *name, const char *argtext, plan_res_t *R) {
+    int pi = -1; for (int i = 0; i < L->nplan; i++) if (!strcmp(L->plan[i].name, name)) pi = i;
+    if (pi < 0) { snprintf(R->out, sizeof R->out, "I have no plan called %s. (Say plans to list them.)", name); return; }
+    char st[PLAN_MAXSTEPS][400]; int n = plan_split(L->plan[pi].steps, st);
+    char args[3][200] = { "", "", "" }; { char tmp[LINE]; snprintf(tmp, sizeof tmp, "%s", argtext); char *sv = NULL; int a = 0; for (char *w = strtok_r(tmp, " ", &sv); w && a < 3; w = strtok_r(NULL, " ", &sv)) snprintf(args[a++], 200, "%.199s", w); }
+    static char last[1600]; last[0] = 0;
+    size_t lo = 0, go = 0; int done = 0; char lastverb[16] = "";
+    char final_out[2000]; final_out[0] = 0;
+    for (int i = 0; i < n; i++) {
+        char stepbuf[LINE * 2]; plan_subst(st[i], last, args, stepbuf, sizeof stepbuf);
+        char tv[16], a1[LINE], a2[LINE]; char res[8000] = ""; int rc;
+        if (!tool_parse(stepbuf, tv, sizeof tv, a1, sizeof a1, a2, sizeof a2)) { lo += (size_t)snprintf(R->out + lo, sizeof R->out - lo, "step %d/%d: not a tool phrase after filling in the placeholders; stopped\n", i + 1, n); break; }
+        rc = plan_run_one(datadir, tv, a1, a2, res, sizeof res);
+        size_t rl = strlen(res); while (rl > 0 && (res[rl - 1] == '\n' || res[rl - 1] == ' ')) res[--rl] = 0;
+        const char *status = rc == 0 ? "ok" : rc == 3 ? "refused" : "error";
+        if (go < sizeof R->log - 800) go += (size_t)snprintf(R->log + go, sizeof R->log - go, "TOOL|%ld|%s|%.255s|%s|%zu\n", (long)time(NULL), tv, a1, status, rl);
+        if (rc == 0) {
+            if (lo < sizeof R->out - 400) lo += (size_t)snprintf(R->out + lo, sizeof R->out - lo, "step %d/%d %s %.80s: ok (%zu bytes)\n", i + 1, n, tv, a1, rl);
+            snprintf(last, sizeof last, "%.1599s", res); snprintf(lastverb, sizeof lastverb, "%s", tv);
+            snprintf(final_out, sizeof final_out, "%.1999s", res);
+            done++;
+        } else {
+            const char *why = strncmp(res, "REFUSED ", 8) == 0 ? res + 8 : res;
+            if (lo < sizeof R->out - 400) lo += (size_t)snprintf(R->out + lo, sizeof R->out - lo, "step %d/%d %s %.80s: %s: %.300s\nStopped here; the %d earlier step(s) already ran.\n", i + 1, n, tv, a1, status, why, done);
+            break;
+        }
+    }
+    if (done == n && final_out[0] && (!strcmp(lastverb, "read") || !strcmp(lastverb, "ls") || !strcmp(lastverb, "grep")) && lo < sizeof R->out - 2100)
+        lo += (size_t)snprintf(R->out + lo, sizeof R->out - lo, "\n%s\n", final_out);
+    if (go < sizeof R->log - 300) snprintf(R->log + go, sizeof R->log - go, "PLANRUN|%ld|%s|%s|%d|%d\n", (long)time(NULL), name, done == n ? "ok" : "stopped", done, n);
+    snprintf(R->why, sizeof R->why, "plan %s: %d of %d steps ran, each through the sandbox and the permissions file; TOOL rows record the steps, not what they showed", name, done, n);
+    snprintf(R->said, sizeof R->said, "(plan %.40s: %d of %d steps ran; the output is not stored in the ledger)", name, done, n);
+}
+/* one plan phrase: define, list, show, run, forget */
+static void plan_do(const char *datadir, const ledger_t *L, int kind, const char *name, const char *rest, plan_res_t *R) {
+    R->out[0] = R->log[0] = R->prop[0] = R->said[0] = R->why[0] = 0; R->confirm = 0;
+    if (kind == 1) {
+        char err[240]; int n = plan_validate(rest, err, sizeof err);
+        int exists = 0; for (int i = 0; i < L->nplan; i++) if (!strcmp(L->plan[i].name, name)) exists = 1;
+        if (!n) snprintf(R->out, sizeof R->out, "I cannot save that plan: %s.", err);
+        else if (!exists && L->nplan >= 32) snprintf(R->out, sizeof R->out, "I cannot save that plan: I already hold 32 plans (forget one first).");
+        else if (strlen(rest) > 1000) snprintf(R->out, sizeof R->out, "I cannot save that plan: it is longer than 1000 characters.");
+        else {
+            snprintf(R->log, sizeof R->log, "PLANDEF|%ld|%s|%.1000s|chat\n", (long)time(NULL), name, rest);
+            snprintf(R->out, sizeof R->out, "Plan %s %s: %d step%s. Run it with: run plan %s%s", name, exists ? "replaced" : "saved", n, n == 1 ? "" : "s", name, (strstr(rest, "${1}") || strstr(rest, "${2}") || strstr(rest, "${3}")) ? " with <words for ${1} ${2} ${3}>" : "");
+        }
+        snprintf(R->said, sizeof R->said, "%.230s", R->out);
+        snprintf(R->why, sizeof R->why, "a plan phrase: every step was checked to be a tool phrase before I saved a PLANDEF row; nothing ran");
+    } else if (kind == 2) {
+        if (L->nplan == 0) snprintf(R->out, sizeof R->out, "I hold no plans. (Say: plan NAME: STEP then STEP)");
+        else { size_t o = (size_t)snprintf(R->out, sizeof R->out, "I hold %d plan%s:", L->nplan, L->nplan == 1 ? "" : "s");
+            for (int i = 0; i < L->nplan && o < sizeof R->out - 120; i++) { char st[PLAN_MAXSTEPS][400]; int n = plan_split(L->plan[i].steps, st); o += (size_t)snprintf(R->out + o, sizeof R->out - o, "\n  %s (%d step%s)", L->plan[i].name, n, n == 1 ? "" : "s"); } }
+        snprintf(R->said, sizeof R->said, "%.230s", R->out); snprintf(R->why, sizeof R->why, "listed the PLANDEF rows in the ledger");
+    } else if (kind == 3 || kind == 5) {
+        int pi = -1; for (int i = 0; i < L->nplan; i++) if (!strcmp(L->plan[i].name, name)) pi = i;
+        if (pi < 0) snprintf(R->out, sizeof R->out, "I have no plan called %s.", name);
+        else if (kind == 3) { char st[PLAN_MAXSTEPS][400]; int n = plan_split(L->plan[pi].steps, st); size_t o = (size_t)snprintf(R->out, sizeof R->out, "Plan %s:", name); for (int i = 0; i < n && o < sizeof R->out - 450; i++) o += (size_t)snprintf(R->out + o, sizeof R->out - o, "\n  %d. %s", i + 1, st[i]); }
+        else { snprintf(R->log, sizeof R->log, "PLANDEL|%ld|%s\n", (long)time(NULL), name); snprintf(R->out, sizeof R->out, "Plan %s forgotten.", name); }
+        snprintf(R->said, sizeof R->said, "%.230s", R->out); snprintf(R->why, sizeof R->why, "a plan phrase: %s", kind == 3 ? "showed the steps stored in the PLANDEF row" : "a PLANDEL row removes it");
+    } else {
+        int pi = -1; for (int i = 0; i < L->nplan; i++) if (!strcmp(L->plan[i].name, name)) pi = i;
+        if (pi < 0) { snprintf(R->out, sizeof R->out, "I have no plan called %s. (Say plans to list them.)", name); snprintf(R->said, sizeof R->said, "%.230s", R->out); return; }
+        if (plan_changes_files(L->plan[pi].steps)) {
+            char st[PLAN_MAXSTEPS][400]; int n = plan_split(L->plan[pi].steps, st);
+            size_t o = (size_t)snprintf(R->out, sizeof R->out, "Plan %s has %d step%s:", name, n, n == 1 ? "" : "s");
+            for (int i = 0; i < n && o < sizeof R->out - 500; i++) o += (size_t)snprintf(R->out + o, sizeof R->out - o, "\n  %d. %.200s", i + 1, st[i]);
+            snprintf(R->out + o, sizeof R->out - o, "\nIt changes files. The steps run in order and stop at the first refusal. Say yes to run all %d, or anything else to cancel.", n);
+            snprintf(R->prop, sizeof R->prop, "TOOLPROP|%ld|plan|%.47s|%.1500s\n", (long)time(NULL), name, rest);
+            R->confirm = 1; snprintf(R->said, sizeof R->said, "%.230s", R->out);
+            snprintf(R->why, sizeof R->why, "plan %s changes files, so I asked first and wrote a TOOLPROP row (nothing has run yet)", name);
+        } else plan_run(datadir, L, name, rest, R);
+    }
+}
+
 int hai_chat_turn(const char *datadir, const char *ledger, const char *input, char *out, size_t out_len) {
     static concept_t cs[MAXC]; static reply_t rs[MAXC]; static next_t ns[64];
     static ledger_t L;
@@ -591,15 +779,17 @@ int hai_chat_turn(const char *datadir, const char *ledger, const char *input, ch
     /* TOOLS (2026-12-14, book/30): a tool phrase (read, ls, grep) runs through the runner; a write or replace is PROPOSED first (a dry-run check, a TOOLPROP row, state await_confirm)
      * and runs only when the NEXT line is a yes. Anything else cancels. The tool output goes to the person, never into the ledger (the ledger gets a TOOL row with status and size).
      * No runner (the school op, the web engine): every tool phrase gets the fixed reply r_tools_off. */
-    char tool_out[8192] = "", tool_said[240] = "", tool_log[700] = "", tool_prop[1900] = "", tool_concept[64] = "";
+    char tool_out[8192] = "", tool_said[240] = "", tool_log[8192] = "", tool_prop[1900] = "", tool_concept[64] = "";
     int tool_done = 0;
     if (strcmp(L.state, "await_name") != 0 && strcmp(L.state, "done") != 0) {      /* in await_meaning only a real tool phrase gets through: it dismisses the pending question */
         char tv[16], a1[LINE], a2[LINE];
         int awaiting = strcmp(L.state, "await_confirm") == 0, cancelled_earlier = 0;
         int parsed = tool_parse(tool_line, tv, sizeof tv, a1, sizeof a1, a2, sizeof a2);
-        if (awaiting && parsed) { awaiting = 0; cancelled_earlier = 1; }      /* a NEW tool phrase cancels the pending write and runs */
+        int pk = 0; char pname[48] = "", prest[LINE] = "";
+        if (!parsed) pk = plan_parse(tool_line, pname, sizeof pname, prest, sizeof prest);      /* a plan phrase (define, list, show, run, forget) */
+        if (awaiting && (parsed || pk)) { awaiting = 0; cancelled_earlier = 1; }      /* a NEW tool phrase cancels the pending write and runs */
         else if (awaiting) parsed = 0;
-        if (awaiting || parsed) {
+        if (awaiting || parsed || pk) {
             char res[8000] = ""; int rc = 0, ran = 0; char used[16] = "", usedarg[256] = "";
             tool_done = 1; conf = 100; snprintf(action, sizeof action, "none"); typed[0] = 0;
             snprintf(reply_id, sizeof reply_id, "r_tool"); snprintf(to, sizeof to, "idle");
@@ -609,15 +799,32 @@ int hai_chat_turn(const char *datadir, const char *ledger, const char *input, ch
                 if (nt == 2 && strcmp(toks[0], "do") == 0 && strcmp(toks[1], "it") == 0) is_yes = 1;
                 if (!L.prop_verb[0]) { snprintf(tool_out, sizeof tool_out, "There was nothing to confirm."); snprintf(tool_concept, sizeof tool_concept, "tool:cancel"); }
                 else if (is_yes && g_tool_runner) {
+                    if (!strcmp(L.prop_verb, "plan")) {      /* the confirmed plan: all its steps, in order, stopping at the first refusal */
+                        static plan_res_t PRY; PRY.out[0] = PRY.log[0] = PRY.prop[0] = PRY.said[0] = PRY.why[0] = 0;
+                        plan_run(datadir, &L, L.prop_path, L.prop_text, &PRY);
+                        snprintf(tool_out, sizeof tool_out, "%s", PRY.out); snprintf(tool_log, sizeof tool_log, "%s", PRY.log); snprintf(tool_said, sizeof tool_said, "%s", PRY.said);
+                        if (PRY.why[0]) snprintf(why, sizeof why, "%s", PRY.why);
+                        snprintf(tool_concept, sizeof tool_concept, "tool:plan");
+                    } else {
                     const char *args[2] = { L.prop_path, L.prop_text };
                     rc = g_tool_runner(datadir, L.prop_verb, args, 2, res, sizeof res); ran = 1;
                     snprintf(used, sizeof used, "%s", L.prop_verb); snprintf(usedarg, sizeof usedarg, "%s", L.prop_path);
                     snprintf(tool_concept, sizeof tool_concept, "tool:%.12s", used);
+                    }
                 } else { snprintf(tool_out, sizeof tool_out, "OK, I did not change any file. (Say the command again if you still want it.)"); snprintf(tool_concept, sizeof tool_concept, "tool:cancel"); }
             } else if (!g_tool_runner || g_tool_runner(datadir, "status", NULL, 0, res, sizeof res) != 0) {
                 snprintf(reply_id, sizeof reply_id, "r_tools_off"); snprintf(to, sizeof to, "%s", cancelled_earlier ? "idle" : L.state); conf = 0; snprintf(tool_concept, sizeof tool_concept, "tool:off");
                 snprintf(why, sizeof why, "this is a tool phrase, but tools are off here (no runner or no sandbox is configured), so I said so");
                 res[0] = 0;
+            } else if (pk) {
+                static plan_res_t PR;
+                plan_do(datadir, &L, pk, pname, prest, &PR);
+                snprintf(tool_out, sizeof tool_out, "%s", PR.out); snprintf(tool_log, sizeof tool_log, "%s", PR.log); snprintf(tool_prop, sizeof tool_prop, "%s", PR.prop);
+                snprintf(tool_said, sizeof tool_said, "%s", PR.said);
+                if (PR.why[0]) snprintf(why, sizeof why, "%s", PR.why);
+                if (PR.confirm) snprintf(to, sizeof to, "await_confirm");
+                snprintf(tool_concept, sizeof tool_concept, "tool:plan");
+                res[0] = 0; ran = 0;
             } else if (!strcmp(tv, "write") || !strcmp(tv, "replace")) {
                 const char *cargs[3] = { tv, a1, a2 };
                 rc = g_tool_runner(datadir, "check", cargs, 3, res, sizeof res);
@@ -629,7 +836,7 @@ int hai_chat_turn(const char *datadir, const char *ledger, const char *input, ch
                     snprintf(to, sizeof to, "await_confirm");
                     snprintf(tool_prop, sizeof tool_prop, "TOOLPROP|%ld|%s|%.255s|%.1500s\n", (long)time(NULL), tv, a1, a2);
                     snprintf(tool_said, sizeof tool_said, "%.230s", tool_out);
-                    snprintf(why, sizeof why, "tool %s %s: the permissions file and the sandbox allow it; I asked first and wrote a TOOLPROP row (nothing has been changed yet)", tv, a1);
+                    snprintf(why, sizeof why, "tool %.15s %.200s: the permissions file and the sandbox allow it; I asked first and wrote a TOOLPROP row (nothing has been changed yet)", tv, a1);
                     res[0] = 0; rc = 0; ran = 0;
                 } else ran = 1;
             } else {
@@ -984,6 +1191,11 @@ int hai_chat_cmd(const char *datadir, const char *ledger, const char *verb, cons
         f = fopen(ledger, "a"); if (!f) { fclose(pf); snprintf(out, out_len, "cannot write chat ledger"); return 3; }
         fprintf(f, "PACK|%ld|%s\n", now, name);
         while (fgets(line, sizeof line, pf)) {
+            if (strncmp(line, "PLAN", 4) == 0 && (line[4] == ' ' || line[4] == '|')) {      /* PLAN | name | steps: a starter plan, validated like one typed in chat */
+                char *pf2[4]; int pn = split_keep(line, pf2, 4); char perr[240], pnm[64];
+                if (pn >= 3 && plan_name_ok(pf2[1], pnm, sizeof pnm) && plan_validate(pf2[2], perr, sizeof perr) > 0) { fprintf(f, "PLANDEF|%ld|%s|%.1000s|pack:%s\n", now, pnm, pf2[2], name); rows++; }
+                continue;
+            }
             if (strncmp(line, "DEFINE", 6) != 0 && strncmp(line, "ALIAS", 5) != 0 && strncmp(line, "SAY", 3) != 0) continue;
             char *fld[4]; int nf = split_keep(line, fld, 4); if (nf < 3 || !clean_word(fld[1], w, sizeof w)) continue;
             clean_text(fld[2], t, sizeof t);
