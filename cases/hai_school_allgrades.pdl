@@ -1,7 +1,7 @@
 # hai_school_allgrades (2026-12-13): grade 1, 2 and 3 core loaded into ONE ledger (one word bank of 432 words, cap 512), then talked to.
 # Hand values: 72 lessons load; the ledger holds 432 DEFINE rows; a quiz and a talk check from EACH grade still pass from the shared bank
-# (quiz 6/6 100% PASS; talk 25/25 100% PASS on the units checked, so words from other grades do not steal the answers).
-# Known limit (measured, not hidden): across all 72 units the talk check is 1799 of 1800; the one miss is "what are rules" on grade 1 LunchRecess "rule",
+# (quiz 6/6 100% PASS; talk 34/34 100% PASS on the units checked, so words from other grades do not steal the answers).
+# Known limit (measured, not hidden): across all 72 units the talk check is 2447 of 2448; the one miss is "what are rules" on grade 1 LunchRecess "rule",
 # answered about the exact taught word "rules" (grade 1 has both), which is right.
 # DEBT: absolute paths, like the other hai school cases.
 
@@ -161,12 +161,12 @@ EXPECT_OUT | 432 | ledger-holds-432-definitions-from-three-grades
 RUN | $T/hai_school | quiz | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/all.ledger | grade1-core | Math | unit2
 EXPECT_OUT | QUIZ grade1-core Math unit2 6/6 100% PASS | quiz-grade1-core-Math-unit2-from-the-shared-bank
 RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/all.ledger | grade1-core | Science | unit3
-EXPECT_OUT | TALK grade1-core Science unit3 25/25 100% PASS | talk-grade1-core-Science-unit3-from-the-shared-bank
+EXPECT_OUT | TALK grade1-core Science unit3 34/34 100% PASS | talk-grade1-core-Science-unit3-from-the-shared-bank
 RUN | $T/hai_school | quiz | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/all.ledger | grade2-core | Math | unit2
 EXPECT_OUT | QUIZ grade2-core Math unit2 6/6 100% PASS | quiz-grade2-core-Math-unit2-from-the-shared-bank
 RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/all.ledger | grade2-core | Science | unit3
-EXPECT_OUT | TALK grade2-core Science unit3 25/25 100% PASS | talk-grade2-core-Science-unit3-from-the-shared-bank
+EXPECT_OUT | TALK grade2-core Science unit3 34/34 100% PASS | talk-grade2-core-Science-unit3-from-the-shared-bank
 RUN | $T/hai_school | quiz | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/all.ledger | grade3-core | Math | unit2
 EXPECT_OUT | QUIZ grade3-core Math unit2 6/6 100% PASS | quiz-grade3-core-Math-unit2-from-the-shared-bank
 RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/all.ledger | grade3-core | Science | unit3
-EXPECT_OUT | TALK grade3-core Science unit3 25/25 100% PASS | talk-grade3-core-Science-unit3-from-the-shared-bank
+EXPECT_OUT | TALK grade3-core Science unit3 34/34 100% PASS | talk-grade3-core-Science-unit3-from-the-shared-bank

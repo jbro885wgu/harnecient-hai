@@ -430,7 +430,7 @@ int hai_chat_turn(const char *datadir, const char *ledger, const char *input, ch
             snprintf(ov_concept, sizeof ov_concept, "teach"); concept = ov_concept;
             snprintf(to, sizeof to, "idle");
             if (nt == 1 && strcmp(toks[0], "skip") == 0) { snprintf(reply_id, sizeof reply_id, "r_skipped"); snprintf(action, sizeof action, "none"); typed[0] = 0; conf = 0; }
-            else if (looks_like_question(clean)) { snprintf(reply_id, sizeof reply_id, "r_ask_meaning"); snprintf(action, sizeof action, "none"); typed[0] = 0; conf = 0; snprintf(to, sizeof to, "await_meaning"); }
+            else if (looks_like_question(clean)) { snprintf(reply_id, sizeof reply_id, "r_ask_meaning"); snprintf(action, sizeof action, "ask_word"); snprintf(typed, sizeof typed, "%s", tword); conf = 0; snprintf(to, sizeof to, "await_meaning"); }   /* ask_word keeps the word pending: with action none the replay dropped it and "skip" was answered as a taught word (found by the dialogue check, 2026-12-13) */
             else { snprintf(reply_id, sizeof reply_id, "r_learned"); snprintf(action, sizeof action, "store_meaning"); snprintf(typed, sizeof typed, "%s", tword); snprintf(tmean, sizeof tmean, "%s", clean); conf = 100; }
             if (strcmp(action, "store_meaning") == 0) snprintf(why, sizeof why, "I asked what \"%s\" means, so I stored your whole answer as its meaning (certain: you told me)", tword);
             else if (strcmp(to, "await_meaning") == 0) snprintf(why, sizeof why, "I asked what \"%s\" means, and you asked a question instead: a question is not a meaning, so I stored nothing and asked again", tword);

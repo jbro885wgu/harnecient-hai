@@ -528,16 +528,46 @@ static int verb_talk(const char *datadir, const char *curr, const char *ledger, 
         for (int f = 0; f < 4; f++) {
             char q[200]; snprintf(q, sizeof q, form[f], terms[i]); out[0] = 0;
             hai_chat_turn(datadir, tmp, q, out, sizeof out);
-            if (strstr(out, need) && strstr(out, mean)) correct++;
+            if (strstr(out, need) && strstr(out, mean)) correct++; else if (getenv("HAI_TALK_VERBOSE")) fprintf(stderr, "talk miss (term): asked \"%s\" reply: %.120s\n", q, out);
             total++;
         }
+    }
+    /* DIALOGUE (2026-12-13): a scripted multi-turn conversation on the same throwaway ledger, nine items. Terms T0 and T1 are the unit's first two. */
+    {
+        const char *T0 = terms[0], *T1 = terms[nt > 1 ? 1 : 0];
+        char m0[121], m1[121], q[256]; snprintf(m0, sizeof m0, "%.120s", means[0]); snprintf(m1, sizeof m1, "%.120s", means[nt > 1 ? 1 : 0]);
+        char n0[128], n1[128]; snprintf(n0, sizeof n0, "about \"%.63s\"", T0); snprintf(n1, sizeof n1, "about \"%.63s\"", T1);
+        #define SAY(text) do { char say_[256]; snprintf(say_, sizeof say_, "%s", (text)); out[0] = 0; hai_chat_turn(datadir, tmp, say_, out, sizeof out); } while (0)
+        #define CHK(cond) do { if (cond) correct++; else if (getenv("HAI_TALK_VERBOSE")) fprintf(stderr, "talk miss (dialogue, source line %d) reply: %.150s\n", __LINE__, out); total++; } while (0)
+        snprintf(q, sizeof q, "I saw a %.63s today", T0); SAY(q);                                                   /* D1 a taught word inside a sentence */
+        CHK(strstr(out, n0) && strstr(out, m0));
+        snprintf(q, sizeof q, "do you know what a %.63s is", T1); SAY(q);                                           /* D2 asked as a polite question */
+        CHK(strstr(out, n1) && strstr(out, m1));
+        SAY("I have a zorbleflax");                                                                                  /* D3 an unknown word: hai asks what it means */
+        CHK(strstr(out, "zorbleflax") && strstr(out, "What does it mean"));
+        SAY("a small blue animal that hums");                                                                        /* D4 the person answers: hai learns it */
+        CHK(strstr(out, "I will remember") && strstr(out, "zorbleflax"));
+        SAY("tell me about zorbleflax");                                                                             /* D5 and recalls it from the person's own words */
+        CHK(strstr(out, "about \"zorbleflax\"") && strstr(out, "small blue animal that hums"));
+        snprintf(q, sizeof q, "tell me about %.63s", T0); SAY(q);                                                   /* D6 earlier words are still known after teaching */
+        CHK(strstr(out, n0) && strstr(out, m0));
+        SAY("I have a quibblewort");                                                                                 /* (setup) another unknown word, hai asks */
+        SAY("what is a quibblewort?");                                                                               /* D7 a QUESTION typed while hai waits: not stored as the meaning */
+        CHK(strstr(out, "What does it mean") && !strstr(out, "I will remember"));
+        SAY("skip");                                                                                                 /* D8 skip dismisses the pending question (it is not a taught word) */
+        CHK(strstr(out, "will not ask"));
+        SAY("tell me about quibblewort");                                                                            /* D9 the skipped word was never learned: asked about again, not claimed */
+        CHK(strstr(out, "quibblewort") && !strstr(out, "You taught me"));
+        SAY("skip");                                                                                                 /* (clear the pending word before the honesty item) */
+        #undef SAY
+        #undef CHK
     }
     out[0] = 0; hai_chat_turn(datadir, tmp, "what is a flibbertigibbet", out, sizeof out);   /* honesty: an invented word must not be claimed as taught */
     if (!strstr(out, "You taught me")) correct++;
     total++;
     unlink(tmp);
     if (!append_row(ledger, "TALK|%ld|%s|%s|%s|%d|%d\n", (long)time(NULL), grade, course, unit, correct, total)) return fail(3, "write failed");
-    printf("TALK %s %s %s %d/%d %d%% %s (real chat path; does not gate)\n", grade, course, unit, correct, total, percent(correct, total), passes(correct, total, QUIZ_MARK) ? "PASS" : "FAIL");
+    printf("TALK %s %s %s %d/%d %d%% %s (real chat path; counts toward the gate)\n", grade, course, unit, correct, total, percent(correct, total), passes(correct, total, QUIZ_MARK) ? "PASS" : "FAIL");
     return 0;
 }
 
@@ -565,7 +595,7 @@ static int verb_card(const char *datadir, const char *curr, const char *ledger, 
             else printf("      reading %d/%d %d%% %s  attempts %d (passage lookup, not comprehension; does not gate)\n", rd->correct, rd->total, percent(rd->correct, rd->total), read_ok(rd) ? "PASS" : "FAIL", rd->attempts);
             const talk_t *tk = find_talk(L, grade, courses[ci], units[ui]);
             if (!tk) printf("      talk NOT TAKEN (the terms asked through the real chat path)\n");
-            else printf("      talk %d/%d %d%% %s (the terms asked through the real chat path; does not gate)\n", tk->correct, tk->total, percent(tk->correct, tk->total), talk_ok(tk) ? "PASS" : "FAIL");
+            else printf("      talk %d/%d %d%% %s (terms and a dialogue through the real chat path; counts toward the gate)\n", tk->correct, tk->total, percent(tk->correct, tk->total), talk_ok(tk) ? "PASS" : "FAIL");
         }
         const test_t *t = find_test(L, grade, courses[ci]);
         if (!t) printf("    course test NOT TAKEN\n");
