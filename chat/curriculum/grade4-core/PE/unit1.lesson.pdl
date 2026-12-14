@@ -1,0 +1,7 @@
+# grade4 PE unit1 .
+DEFINE | offense | The side that tries to score during play.
+DEFINE | defense | The side that tries to stop the other side.
+DEFINE | position | A spot where a player stands on the field.
+DEFINE | substitute | A player who waits to replace another player.
+DEFINE | boundary | The edge or line of the play area.
+DEFINE | jersey | A shirt that shows which team you are on.

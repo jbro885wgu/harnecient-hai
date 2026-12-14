@@ -1,0 +1,74 @@
+# titles4.tsv - grade 4 standard codes, short paraphrases, source. 2026-12-13.
+# Same sources and caveats as titles3.tsv (thecorestandards.org is unofficial; nextgenscience.org listing pages 3 to 6; paraphrases by a web-fetch agent, not quotes). RL.4.8 omitted (not applicable). The 3-5-ETS1 rows apply to grades 3 to 5.
+4.OA.A.1	CCSS-page	Interpret multiplication equations as multiplicative comparisons; represent comparison statements as equations
+4.OA.A.2	CCSS-page	Solve multiplicative comparison word problems, distinguishing them from additive comparison
+4.OA.A.3	CCSS-page	Solve multistep whole-number word problems using four operations; assess answer reasonableness
+4.OA.B.4	CCSS-page	Find factor pairs; identify multiples and prime or composite numbers, 1-100
+4.OA.C.5	CCSS-page	Generate patterns from a rule and explain features not explicit in it
+4.NBT.A.1	CCSS-page	Recognize each place is ten times the place to its right
+4.NBT.A.2	CCSS-page	Read, write, and compare multi-digit whole numbers using place value and symbols
+4.NBT.A.3	CCSS-page	Round multi-digit whole numbers to any place using place value
+4.NBT.B.4	CCSS-page	Fluently add and subtract multi-digit whole numbers using the standard algorithm
+4.NBT.B.5	CCSS-page	Multiply up to four-digit numbers by one-digit numbers, and two-digit by two-digit numbers
+4.NBT.B.6	CCSS-page	Find whole-number quotients and remainders with up to four-digit dividends, one-digit divisors
+4.NF.A.1	CCSS-page	Explain why a/b equals (n x a)/(n x b); generate equivalent fractions
+4.NF.A.2	CCSS-page	Compare fractions with different numerators and denominators, recording results with greater than, equal, less than
+4.NF.B.3	CCSS-page	Understand a fraction a/b as a sum of unit fractions 1/b
+4.NF.B.4	CCSS-page	Apply multiplication understanding to multiply a fraction by a whole number
+4.NF.C.5	CCSS-page	Write fractions with denominator 10 as denominator 100, then add them
+4.NF.C.6	CCSS-page	Use decimal notation for fractions with denominators 10 or 100
+4.NF.C.7	CCSS-page	Compare two decimals to hundredths by reasoning about size
+4.MD.A.1	CCSS-page	Know unit sizes in one system; convert larger units to smaller units
+4.MD.A.2	CCSS-page	Solve word problems with four operations involving distances, time, volume, mass, money
+4.MD.A.3	CCSS-page	Apply area and perimeter formulas for rectangles in real-world problems
+4.MD.B.4	CCSS-page	Make line plots of fraction measurements; solve fraction add and subtract problems
+4.MD.C.5	CCSS-page	Recognize angles formed by rays sharing an endpoint; understand degree angle measurement
+4.MD.C.6	CCSS-page	Measure whole-number degree angles with a protractor; sketch angles of given measure
+4.MD.C.7	CCSS-page	Recognize angle measure is additive; solve problems finding unknown angles on diagrams
+4.G.A.1	CCSS-page	Draw and identify points, lines, rays, angles, and parallel or perpendicular lines
+4.G.A.2	CCSS-page	Classify 2-D shapes by lines and angles; identify right triangles
+4.G.A.3	CCSS-page	Recognize lines of symmetry in 2-D figures; identify and draw lines of symmetry
+RL.4.1	CCSS-page	Refer to details and examples when explaining what the text says and inferring
+RL.4.2	CCSS-page	Determine a story, drama, or poem's theme from details; summarize the text
+RL.4.3	CCSS-page	Describe in depth a character, setting, or event using specific story details
+RL.4.4	CCSS-page	Determine meaning of words and phrases, including allusions to mythological characters
+RL.4.5	CCSS-page	Explain differences between poems, drama, and prose; refer to their structural elements
+RL.4.6	CCSS-page	Compare and contrast point of view in stories, including first- and third-person narration
+RL.4.7	CCSS-page	Connect a story's text to its visual or oral presentation
+RL.4.9	CCSS-page	Compare similar themes and topics in myths and stories from different cultures
+RL.4.10	CCSS-page	Read and comprehend literature proficiently in the grades 4-5 text complexity band
+RI.4.1	CCSS-page	Refer to details and examples when explaining what the text says and inferring
+RI.4.2	CCSS-page	Determine a text's main idea, supported by key details; summarize the text
+RI.4.3	CCSS-page	Explain events, procedures, ideas, or concepts in historical, scientific, or technical texts
+RI.4.4	CCSS-page	Determine meaning of general academic and domain-specific words in grade 4 texts
+RI.4.5	CCSS-page	Describe the overall structure of events, ideas, or information in a text
+RI.4.6	CCSS-page	Compare firsthand and secondhand accounts of the same event or topic
+RI.4.7	CCSS-page	Interpret visual, oral, or quantitative information and explain how it contributes
+RI.4.8	CCSS-page	Explain how an author uses reasons and evidence to support particular points
+RI.4.9	CCSS-page	Integrate information from two texts on the same topic
+RI.4.10	CCSS-page	Read and comprehend informational texts proficiently in the grades 4-5 band
+RF.4.3	CCSS-page	Know and apply grade-level phonics and word analysis skills in decoding words
+RF.4.4	CCSS-page	Read with sufficient accuracy and fluency to support comprehension
+L.4.1	CCSS-page	Demonstrate command of standard English grammar and usage when writing or speaking
+L.4.2	CCSS-page	Demonstrate command of standard English capitalization, punctuation, and spelling
+L.4.3	CCSS-page	Use knowledge of language and its conventions when writing, speaking, reading, or listening
+L.4.4	CCSS-page	Determine or clarify meanings of unknown and multiple-meaning words using strategies
+L.4.5	CCSS-page	Demonstrate understanding of figurative language, word relationships, and nuances
+L.4.6	CCSS-page	Acquire and accurately use grade-appropriate general academic and domain-specific words
+4-PS3-1	NGSS-listing	Construct an explanation relating an object's speed to its energy
+4-PS3-2	NGSS-listing	Observe evidence that energy transfers by sound, light, heat, and electric currents
+4-PS3-3	NGSS-listing	Ask questions and predict energy changes when objects collide
+4-PS3-4	NGSS-listing	Design, test, and refine a device converting energy between forms
+4-PS4-1	NGSS-listing	Develop a model of waves describing amplitude, wavelength, and wave-caused object motion
+4-PS4-2	NGSS-listing	Develop a model showing light reflecting from objects and entering the eye
+4-PS4-3	NGSS-listing	Generate and compare multiple solutions that use patterns to transfer information
+4-LS1-1	NGSS-listing	Argue that plants and animals have structures supporting survival and reproduction
+4-LS1-2	NGSS-listing	Model how animals sense, process information in the brain, and respond
+4-ESS1-1	NGSS-listing	Use rock and fossil patterns as evidence of landscape change over time
+4-ESS2-1	NGSS-listing	Make observations or measurements showing effects of weathering or erosion
+4-ESS2-2	NGSS-listing	Analyze and interpret map data to describe patterns of Earth's features
+4-ESS3-1	NGSS-listing	Describe how natural resources supply energy and fuels, and their environmental effects
+4-ESS3-2	NGSS-listing	Generate and compare solutions reducing natural Earth processes' impacts on humans
+3-5-ETS1-1	NGSS-listing	Define a simple design problem with criteria for success and constraints
+3-5-ETS1-2	NGSS-listing	Generate and compare multiple possible solutions to a problem
+3-5-ETS1-3	NGSS-listing	Plan and carry out fair tests to identify improvements
