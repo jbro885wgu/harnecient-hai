@@ -168,3 +168,9 @@ Every line comes from a ledger row. Nothing is typed by hand.
 - It is recall in four fixed phrasings: a person asks about a word and hai gives its taught meaning. It is not a dialogue: no multi-turn context, no answering a question that merely USES a word, no using words in its own sentences, no paraphrase of the meaning, no handling of a wrong or half-remembered word beyond one honesty item. hai is a whole-word FSM, not a model; this is the competence an FSM can have.
 - Confidence values stay low (25 to 50%) because the engine divides hits by content words; the check does not score confidence.
 - Next steps if the owner wants more: scripted multi-turn dialogues per unit with hand-written expected replies (data, scored through the same chat path); a "use it" turn where the person defines a word differently and hai must prefer the person's answer (SAY rows exist); a check that an untaught word in a sentence is asked about, not ignored.
+
+## 13. Status 2026-12-13 (end of day, claude)
+- **Built:** grades 1, 2 and 3 core (8 courses x 3 units x 6 terms each), items sets A and B, finals with a retake, the item generator, the report card, readings, the talk check (it gates), standards mappings for all three grades. Three grades in one bank: 432 words (cap 512).
+- **Cases:** grade1core 86, grade2core 86, grade3core 86, allgrades 80, bothgrades 55, talk 9, final_retake 16, items 10, retake 10, card 17, cap 9, reading 10, school 22; chat 17, teach 54, send 13, train_validate 12.
+- **Next blockers for grade 4:** the bank cap (432 + 144 = 576 > 512, raise HAI_TAUGHT_MAX and re-run the cap case); a human read of the lessons and passages (PE is the weakest course); the deeper conversation checks listed in section 12.
+- **Not done:** grade 3 has no human read; the standards mapping is a judgment (weak ones fixed or set NONE, listed in standards/SOURCES.md); the 3-5-ETS1 engineering codes are missing from the grade 3 list.
