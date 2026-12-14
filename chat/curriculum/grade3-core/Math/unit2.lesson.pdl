@@ -1,0 +1,7 @@
+# grade3 Math unit2
+DEFINE | numerator | The top number in a fraction.
+DEFINE | denominator | The bottom number in a fraction.
+DEFINE | fraction | A part of a whole or of a group.
+DEFINE | unit fraction | A fraction whose top number is one.
+DEFINE | whole | All of something, with no parts missing.
+DEFINE | part | One piece of a whole shape or group.

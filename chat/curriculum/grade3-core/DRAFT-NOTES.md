@@ -1,0 +1,20 @@
+# grade3-core: provenance, 2026-12-13 (claude)
+
+Grade 3 of the school pilot: eight courses x three units x six terms (144 terms). With grades 1 and 2 the bank holds 432 taught words (cap 512); grade 4 would overflow the cap and needs it raised first.
+
+## Who made what
+- **Lessons:** drafted by the free worker `cline` (one job per course, $0.00, about 1 minute each, one at a time) from a task text that asks for nouns with definitions (not commands, no hyphens) and lists every earlier-grade term of the course as "do not use".
+- **Items (quizzes, tests, final, readings, sets A and B):** made by `ops/hai_school_items` (a fixed rule, not a model); judged by an independent script (608 items, 0 failures; a rotated key is caught) and the readings by a second one (48 files, 0 failures).
+- **Cases:** `hai_school_grade3core` 86/86 (24 lessons, 24 quizzes, 24 talk checks, 8 tests, the final, the gate), `hai_school_allgrades` 80/80 (all three grades in one ledger).
+
+## Hand fixes (everything I changed after the worker)
+- 16 terms repeated across the bank (the bank holds one word once) and were replaced with a new term and a meaning I wrote: SocialStudies climate -> landform; PE court -> gym; SocialStudies court -> judge; LunchRecess energy -> mineral...; PE field -> stadium; LunchRecess fruit; Music pattern -> repeat sign; Reading perspective -> viewpoint; LunchRecess relay -> tetherball; PE rest -> recovery; PE rule -> leadership; LunchRecess score -> tournament; Reading timeline -> flashback; Music triangle -> maracas; Reading voice -> tone; PE water -> hydration; PE whistle -> referee.
+- My first replace used `sed` on a term that the worker had also used in the same file and left duplicates in LunchRecess unit 1; that file was rewritten by hand (mineral, grain, protein, dairy, calorie, nutrient). Lesson: a replace by term name hits every line with that term.
+- Music round: the worker's meaning was ungrammatical; rewritten.
+The full per-line log of the replacements is in the commit message of the session; the exact replacement lines are the current files.
+
+## Limits
+- PE is the weakest course (equipment words like cone, hoop, mat, shoe, sock); a teacher should replace several terms.
+- No `standards.tsv` yet unless a later commit adds it. No human has read the lessons or the 24 reading passages.
+- Many meanings repeat the term ("A seed grows..."), so a quiz is partly a lookup (the same limit as grades 1 and 2). The talk check asks the terms through the real chat path, four phrasings each.
+- Across all 72 units the talk check is 1799 of 1800: "what are rules" on grade 1 LunchRecess `rule` is answered about the exact taught word `rules` (grade 1 has both), which is right.
