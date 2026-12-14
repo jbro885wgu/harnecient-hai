@@ -167,3 +167,22 @@ EXPECT_OUT_LACKS | line 50 | the-cut-part-is-not-shown
 RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | read file a.txt
 EXPECT_OUT_LACKS | output cut here | control-a-short-result-has-no-cut-note
 EXPECT_LACKS | $T/c.ledger | xxxxxxxxxx | the-long-file-text-is-not-in-the-ledger
+# quoted paths with spaces, and a write text longer than the 200 character chat line limit (tool phrases are parsed from the untruncated line)
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | write file "my notes.txt" with hello there
+EXPECT_OUT | I would write 11 bytes to new file my notes.txt | a-quoted-path-with-a-space-is-proposed
+EXPECT_NOFILE | box/root/my notes.txt | nothing-is-written-before-the-yes
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | yes
+EXPECT_OUT | wrote 11 bytes to my notes.txt | the-quoted-write-runs
+EXPECT_HAS | box/root/my notes.txt | hello there | the-file-with-a-space-has-the-text
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | read file "my notes.txt"
+EXPECT_OUT | hello there | a-quoted-path-is-read
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | read 'my notes.txt'
+EXPECT_OUT | hello there | single-quotes-work-too
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | read my notes.txt
+EXPECT_OUT_LACKS | hello there | control-an-unquoted-path-with-a-space-is-not-a-tool-phrase
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | write file long2.txt with word001 word002 word003 word004 word005 word006 word007 word008 word009 word010 word011 word012 word013 word014 word015 word016 word017 word018 word019 word020 word021 word022 word023 word024 word025 word026 word027 word028 word029 word030 word031 word032 word033 word034 word035 word036 word037 word038 word039 word040 word041 word042 word043 word044 word045 word046 word047 word048 word049 word050 word051 word052 word053 word054 word055 word056 word057 word058 word059 word060 word061 word062 word063 word064 word065 word066 word067 word068 word069 word070 word071 word072 word073 word074 word075 word076 word077 word078 word079 word080 word081 word082 word083 word084 word085 word086 word087 word088 word089 word090
+EXPECT_OUT | I would write 719 bytes to new file long2.txt | a-720-character-write-is-proposed-whole
+RUN | $T/hai_chat | turn | $T/d | $T/c.ledger | yes
+EXPECT_OUT | wrote 719 bytes to long2.txt | the-long-write-runs
+EXPECT_HAS | box/root/long2.txt | word001 word002 | the-long-file-starts-right
+EXPECT_HAS | box/root/long2.txt | word090 | the-long-file-is-not-cut-at-200-characters

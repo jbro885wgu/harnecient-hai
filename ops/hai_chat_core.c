@@ -160,7 +160,7 @@ typedef struct {
     struct { char word[64], concept[64]; } alias[TMAX]; int nalias;   /* ALIAS rows: a new word that triggers a built-in concept */
     struct { char word[64], text[200]; } say[TMAX]; int nsay;         /* SAY rows: the person's own answer for a word */
     struct { char word[64], id[96]; } act[TMAX]; int nact;            /* ACT rows: a word the person bound to an allow-listed action id (hai only PROPOSES its command) */
-    char prop_verb[16], prop_path[256], prop_text[256];            /* TOOLPROP row: a write or replace hai proposed and is waiting for the person to confirm */
+    char prop_verb[16], prop_path[256], prop_text[1536];            /* TOOLPROP row: a write or replace hai proposed and is waiting for the person to confirm */
 } ledger_t;
 
 static count_t *count_for(count_t *arr, int *n, int max, const char *id) {
@@ -224,7 +224,7 @@ static void replay_line(ledger_t *L, char *line, long today) {
             if (strcmp(fld[6], "store_meaning") == 0 && fld[7][0]) l_define(L, fld[7], fld[2]);
         } else if (strncmp(line, "TOOLPROP|", 9) == 0) {
             char *fld[6]; int nf = split_keep(line, fld, 6);           /* TOOLPROP|unix|verb|path|text */
-            if (nf >= 5) { snprintf(L->prop_verb, sizeof L->prop_verb, "%.15s", fld[2]); snprintf(L->prop_path, sizeof L->prop_path, "%.255s", fld[3]); snprintf(L->prop_text, sizeof L->prop_text, "%.255s", fld[4]); }
+            if (nf >= 5) { snprintf(L->prop_verb, sizeof L->prop_verb, "%.15s", fld[2]); snprintf(L->prop_path, sizeof L->prop_path, "%.255s", fld[3]); snprintf(L->prop_text, sizeof L->prop_text, "%.1535s", fld[4]); }
         } else if (strncmp(line, "DEFINE|", 7) == 0) {
             char *fld[6]; int nf = split_keep(line, fld, 6);           /* DEFINE|unix|word|meaning|origin */
             if (nf >= 4) l_define(L, fld[2], fld[3]);
@@ -436,6 +436,9 @@ static void tl_trim(char *s) {                               /* trailing blanks,
     if (n >= 2 && ((s[0] == '"' && s[n - 1] == '"') || (s[0] == '\'' && s[n - 1] == '\'') || (s[0] == '`' && s[n - 1] == '`'))) { memmove(s, s + 1, n - 2); s[n - 2] = 0; }
 }
 static int tl_pathlike(const char *s) { return *s && !strchr(s, ' ') && (strchr(s, '.') || strchr(s, '/')); }
+/* a quoted argument may hold spaces ("my notes.txt"); wasq says the whole argument was quoted */
+static int tl_quoted(const char *s) { size_t n = strlen(s); while (n > 0 && (s[n - 1] == ' ' || s[n - 1] == '\t')) n--; return n >= 2 && (s[0] == '"' || s[0] == '\'' || s[0] == '`') && s[n - 1] == s[0]; }
+static int tl_pathq(const char *s, int wasq) { return wasq ? (strchr(s, '.') != NULL || strchr(s, '/') != NULL) : tl_pathlike(s); }
 static void tl_cp(char *dst, size_t cap, const char *src) { snprintf(dst, cap, "%.*s", (int)(cap - 1), src); }
 /* Recognise a tool phrase. Forms (a leading / and "please" are allowed):
  *   read file P | read P (P has a . or /) | cat P | open P | show file P          -> read  a1=P
@@ -453,15 +456,15 @@ static int tool_parse(const char *clean, char *verb, size_t vc, char *a1, size_t
     int had_file;
     if (tl_kw(&p, "read") || tl_kw(&p, "cat") || tl_kw(&p, "open") || tl_kw(&p, "show")) {
         had_file = tl_kw(&p, "file");
-        tl_cp(rest, sizeof rest, p); tl_trim(rest);
-        if (!*rest || strchr(rest, ' ')) return 0;
-        if (!had_file && !slash && !tl_pathlike(rest)) return 0;
+        tl_cp(rest, sizeof rest, p); int wasq = tl_quoted(rest); tl_trim(rest);
+        if (!*rest || (strchr(rest, ' ') && !wasq)) return 0;
+        if (!had_file && !slash && !tl_pathq(rest, wasq)) return 0;
         tl_cp(verb, vc, "read"); tl_cp(a1, c1, rest); return 1;
     }
-    if (tl_kw(&p, "ls")) { tl_kw(&p, "in"); tl_cp(rest, sizeof rest, p); tl_trim(rest); if (strchr(rest, ' ')) return 0; tl_cp(verb, vc, "ls"); tl_cp(a1, c1, rest); return 1; }
+    if (tl_kw(&p, "ls")) { tl_kw(&p, "in"); tl_cp(rest, sizeof rest, p); int wq = tl_quoted(rest); tl_trim(rest); if (strchr(rest, ' ') && !wq) return 0; tl_cp(verb, vc, "ls"); tl_cp(a1, c1, rest); return 1; }
     if (tl_kw(&p, "list")) {
         if (!(tl_kw(&p, "files") || tl_kw(&p, "file") || tl_kw(&p, "folder") || tl_kw(&p, "directory"))) return 0;
-        tl_kw(&p, "in"); tl_cp(rest, sizeof rest, p); tl_trim(rest); if (strchr(rest, ' ')) return 0;
+        tl_kw(&p, "in"); tl_cp(rest, sizeof rest, p); int wq2 = tl_quoted(rest); tl_trim(rest); if (strchr(rest, ' ') && !wq2) return 0;
         tl_cp(verb, vc, "ls"); tl_cp(a1, c1, rest); return 1;
     }
     int search = 0;
@@ -489,10 +492,15 @@ static int tool_parse(const char *clean, char *verb, size_t vc, char *a1, size_t
     if (iswrite || isrep) {
         had_file = tl_kw(&p, "file");
         if (isrep && !had_file && !slash) return 0;
-        char path[LINE]; size_t k = 0; while (p[k] && p[k] != ' ' && k < sizeof path - 1) { path[k] = p[k]; k++; } path[k] = 0;
+        char path[LINE]; size_t k = 0; int pq = 0;
+        if (p[0] == '"' || p[0] == '\'' || p[0] == '`') {              /* a quoted path may hold spaces */
+            const char *e = strchr(p + 1, p[0]);
+            if (e) { pq = 1; k = (size_t)(e - p) + 1; size_t m = (size_t)(e - p) - 1; if (m > sizeof path - 1) m = sizeof path - 1; memcpy(path, p + 1, m); path[m] = 0; }
+        }
+        if (!pq) { while (p[k] && p[k] != ' ' && k < sizeof path - 1) { path[k] = p[k]; k++; } path[k] = 0; }
         const char *r = tl_skip(p + k);
         if (!tl_kw(&r, "with") && !tl_kw(&r, "containing") && !slash) return 0;
-        if (!*path || (!had_file && !slash && !tl_pathlike(path))) return 0;
+        if (!*path || (!had_file && !slash && !tl_pathq(path, pq))) return 0;
         tl_cp(rest, sizeof rest, r); tl_trim(rest);
         tl_trim(path);
         tl_cp(verb, vc, isrep ? "replace" : "write"); tl_cp(a1, c1, path); tl_cp(a2, c2, rest); return 1;
@@ -511,6 +519,7 @@ int hai_chat_turn(const char *datadir, const char *ledger, const char *input, ch
     char clean[LINE];
     snprintf(clean, sizeof clean, "%s", input ? input : "");
     for (char *p = clean; *p; p++) if (*p == '|' || *p == '\n' || *p == '\r') *p = ' ';
+    char tool_line[LINE]; snprintf(tool_line, sizeof tool_line, "%s", clean);      /* tool phrases are parsed from the UNTRUNCATED line (a write may carry text longer than input_max) */
     if ((long)strlen(clean) > input_max) clean[input_max] = 0;
 
     if (replay(ledger, 0, &L, datadir) != 0) { snprintf(out, out_len, "seed refers to an unknown concept (see chat/data/seeds.pdl)"); return 2; }
@@ -582,12 +591,12 @@ int hai_chat_turn(const char *datadir, const char *ledger, const char *input, ch
     /* TOOLS (2026-12-14, book/30): a tool phrase (read, ls, grep) runs through the runner; a write or replace is PROPOSED first (a dry-run check, a TOOLPROP row, state await_confirm)
      * and runs only when the NEXT line is a yes. Anything else cancels. The tool output goes to the person, never into the ledger (the ledger gets a TOOL row with status and size).
      * No runner (the school op, the web engine): every tool phrase gets the fixed reply r_tools_off. */
-    char tool_out[8192] = "", tool_said[240] = "", tool_log[700] = "", tool_prop[700] = "", tool_concept[64] = "";
+    char tool_out[8192] = "", tool_said[240] = "", tool_log[700] = "", tool_prop[1900] = "", tool_concept[64] = "";
     int tool_done = 0;
     if (strcmp(L.state, "await_name") != 0 && strcmp(L.state, "done") != 0) {      /* in await_meaning only a real tool phrase gets through: it dismisses the pending question */
         char tv[16], a1[LINE], a2[LINE];
         int awaiting = strcmp(L.state, "await_confirm") == 0, cancelled_earlier = 0;
-        int parsed = tool_parse(clean, tv, sizeof tv, a1, sizeof a1, a2, sizeof a2);
+        int parsed = tool_parse(tool_line, tv, sizeof tv, a1, sizeof a1, a2, sizeof a2);
         if (awaiting && parsed) { awaiting = 0; cancelled_earlier = 1; }      /* a NEW tool phrase cancels the pending write and runs */
         else if (awaiting) parsed = 0;
         if (awaiting || parsed) {
@@ -618,7 +627,7 @@ int hai_chat_turn(const char *datadir, const char *ledger, const char *input, ch
                     char w2[400]; snprintf(w2, sizeof w2, "%.390s", what); for (char *q = w2 + strlen(w2); q > w2 && (q[-1] == '\n' || q[-1] == ' '); ) *--q = 0;
                     snprintf(tool_out, sizeof tool_out, "I would %s. Say yes to do it, or anything else to cancel.", w2);
                     snprintf(to, sizeof to, "await_confirm");
-                    snprintf(tool_prop, sizeof tool_prop, "TOOLPROP|%ld|%s|%.255s|%.255s\n", (long)time(NULL), tv, a1, a2);
+                    snprintf(tool_prop, sizeof tool_prop, "TOOLPROP|%ld|%s|%.255s|%.1500s\n", (long)time(NULL), tv, a1, a2);
                     snprintf(tool_said, sizeof tool_said, "%.230s", tool_out);
                     snprintf(why, sizeof why, "tool %s %s: the permissions file and the sandbox allow it; I asked first and wrote a TOOLPROP row (nothing has been changed yet)", tv, a1);
                     res[0] = 0; rc = 0; ran = 0;

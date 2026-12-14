@@ -225,21 +225,23 @@
     return x;
   }
   function tlPathlike(x) { return x.length > 0 && x.indexOf(" ") < 0 && (x.indexOf(".") >= 0 || x.indexOf("/") >= 0); }
+  function tlQuoted(x) { x = x.replace(/[ \t]+$/, ""); return x.length >= 2 && (x[0] === '"' || x[0] === "'" || x[0] === "`") && x[x.length - 1] === x[0]; }
+  function tlPathq(x, wasq) { return wasq ? (x.indexOf(".") >= 0 || x.indexOf("/") >= 0) : tlPathlike(x); }
   function toolParse(clean) {
     var s = { p: clean.replace(/^[ \t]+/, "") }, slash = false, rest, hadFile;
     if (s.p.charAt(0) === "/") { slash = true; s.p = s.p.slice(1); }
     tlKw(s, "please");
     if (tlKw(s, "read") || tlKw(s, "cat") || tlKw(s, "open") || tlKw(s, "show")) {
       hadFile = tlKw(s, "file");
-      rest = tlTrim(s.p);
-      if (!rest || rest.indexOf(" ") >= 0) return null;
-      if (!hadFile && !slash && !tlPathlike(rest)) return null;
+      var wasq = tlQuoted(s.p); rest = tlTrim(s.p);
+      if (!rest || (rest.indexOf(" ") >= 0 && !wasq)) return null;
+      if (!hadFile && !slash && !tlPathq(rest, wasq)) return null;
       return { verb: "read", a1: rest, a2: "" };
     }
-    if (tlKw(s, "ls")) { tlKw(s, "in"); rest = tlTrim(s.p); if (rest.indexOf(" ") >= 0) return null; return { verb: "ls", a1: rest, a2: "" }; }
+    if (tlKw(s, "ls")) { tlKw(s, "in"); var wq = tlQuoted(s.p); rest = tlTrim(s.p); if (rest.indexOf(" ") >= 0 && !wq) return null; return { verb: "ls", a1: rest, a2: "" }; }
     if (tlKw(s, "list")) {
       if (!(tlKw(s, "files") || tlKw(s, "file") || tlKw(s, "folder") || tlKw(s, "directory"))) return null;
-      tlKw(s, "in"); rest = tlTrim(s.p); if (rest.indexOf(" ") >= 0) return null;
+      tlKw(s, "in"); var wq2 = tlQuoted(s.p); rest = tlTrim(s.p); if (rest.indexOf(" ") >= 0 && !wq2) return null;
       return { verb: "ls", a1: rest, a2: "" };
     }
     var search = false;
@@ -268,10 +270,12 @@
     if (iswrite || isrep) {
       hadFile = tlKw(s, "file");
       if (isrep && !hadFile && !slash) return null;
-      var k = 0; while (k < s.p.length && s.p.charAt(k) !== " ") k++;
-      var pth = s.p.slice(0, k), r = { p: s.p.slice(k).replace(/^[ \t]+/, "") };
+      var k = 0, pth, pq = false, q0 = s.p.charAt(0);
+      if (q0 === '"' || q0 === "'" || q0 === "`") { var ce = s.p.indexOf(q0, 1); if (ce >= 0) { pq = true; pth = s.p.slice(1, ce); k = ce + 1; } }
+      if (!pq) { while (k < s.p.length && s.p.charAt(k) !== " ") k++; pth = s.p.slice(0, k); }
+      var r = { p: s.p.slice(k).replace(/^[ \t]+/, "") };
       if (!tlKw(r, "with") && !tlKw(r, "containing") && !slash) return null;
-      if (!pth || (!hadFile && !slash && !tlPathlike(pth))) return null;
+      if (!pth || (!hadFile && !slash && !tlPathq(pth, pq))) return null;
       return { verb: isrep ? "replace" : "write", a1: tlTrim(pth), a2: tlTrim(r.p) };
     }
     return null;
@@ -279,6 +283,7 @@
 
   function turn(data, ledger, input, now) {
     var clean = clean1(input);
+    var cleanFull = clean;      // tool phrases are parsed from the untruncated line, as in C
     if (clean.length > data.rules.input_max) clean = clean.slice(0, data.rules.input_max);
     var st = replay(ledger, 0, data.seeds);
     var toks = tokens(clean), nt = toks.length, best = -1, bestHits = 0, bestW = -1, i, t, c, k;
@@ -331,7 +336,7 @@
 
     var toolDone = false, toolOut = "", toolConcept = "";
     if (st.state !== "await_name" && st.state !== "done") {      // TOOLS: recognised, never run (see toolParse)
-      var tp = toolParse(clean), awaiting = st.state === "await_confirm", cancelledEarlier = false;
+      var tp = toolParse(cleanFull), awaiting = st.state === "await_confirm", cancelledEarlier = false;
       if (awaiting && tp) { awaiting = false; cancelledEarlier = true; } else if (awaiting) tp = null;
       if (awaiting || tp) {
         toolDone = true; conf = 100; action = "none"; typed = ""; replyId = "r_tool"; to = "idle";

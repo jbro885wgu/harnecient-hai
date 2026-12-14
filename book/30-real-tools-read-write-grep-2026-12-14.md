@@ -32,9 +32,9 @@ hai can now act on real files through one sandboxed op. This chapter says what e
 ## 4. Proof (RAN 2026-12-14)
 - `hai_tool` 82/82: the escape cases come first (dotdot, absolute, symlink to a file and to a folder outside, write and replace through a symlink, backslash), each private-name case, then the tools, then permissions and caps. Every refusal has a paired control (a symlink that stays inside the root IS read), and the outside file is checked untouched.
 - **Mutant proof:** with the containment test disabled (a build that compiles) the same case FAILS 8 assertions: it reads "OUTSIDE SECRET", overwrites the outside file and writes a file outside the root.
-- `hai_chat_tools` 59/59: the same escapes THROUGH the chat; a write is only proposed and no file exists before the yes; a second yes writes nothing; anything else cancels; a new tool phrase cancels and runs; the ledger holds no file text, no outside secret, no private token; tools off without `tools.pdl`; a read-only permissions file refuses a write before it is proposed; a 16 KB file is cut with a note.
+- `hai_chat_tools` 70/70: the same escapes THROUGH the chat; a write is only proposed and no file exists before the yes; a second yes writes nothing; anything else cancels; a new tool phrase cancels and runs; the ledger holds no file text, no outside secret, no private token; tools off without `tools.pdl`; a read-only permissions file refuses a write before it is proposed; a 16 KB file is cut with a note.
 - **Mutant proof 2:** with "any line confirms a pending write" the cancel assertions FAIL (3), including the check that the old text was kept.
-- `hai_web_parity_tools` 56/56: 27 phrases through both engines (tool phrases get "Tools are off" in both; ordinary sentences are not mistaken). All 46 hai cases pass, 2669 of 2669, each with exit code 0.
+- `hai_web_parity_tools` 68/68: 33 phrases through both engines (tool phrases get "Tools are off" in both; ordinary sentences are not mistaken). All 46 hai cases pass, 2669 of 2669, each with exit code 0.
 
 ## 5. My mistakes this round (so the next agent does not repeat them)
 - I ran a mutation with `perl -pi` (in place) on the REAL engine source instead of a copy; the mutant line ("any line confirms") sat in `ops/hai_chat_core.c` until the next full regression failed three assertions. **A mutant must be built from a copy made first; never `-i` on the real file.** Removed; no other copy of it exists (grep clean).
@@ -43,15 +43,15 @@ hai can now act on real files through one sandboxed op. This chapter says what e
 - A regression run printed "Terminated" and one case showed 1/1; I only trusted the totals after recording each case's exit code and rerunning it alone.
 
 ## 6. Limits, stated plainly
-- Input is limited by the chat rule `input_max` (200 characters), so write text is short today; raise the rule to write more (the tool itself allows 16 KiB).
-- A path with a space is not supported; `open google.com` looks like a path (it will say tools are off or no such file).
+- FIXED 2026-12-14 (later): tool phrases are parsed from the UNTRUNCATED line, so a write can carry up to 1500 characters of text (a 719 byte write is a case) although the chat's own line limit stays 200 (the TURN row logs the first 200 characters); quoted paths work for every verb (`read file "my notes.txt"`, `write file "a b.txt" with hi`). Still true: an UNQUOTED path with a space is not a tool phrase (it is an ordinary sentence), and `open google.com` looks like a path.
+- The text a person asks hai to WRITE is stored in the `TOOLPROP` row (it must survive a restart); only what a READ shows is kept out of the ledger.
 - A race between the check and the open is narrowed (`O_NOFOLLOW` on the resolved path), not removed.
 - One tool call per turn; no plan, no loop, no patch/edit-in-place, no append, no run-a-command tool (a command tool stays behind the `/act` propose-only rule until the owner decides otherwise), no tool results fed back into hai's own reasoning. The grammar is C code and a JS mirror, not data rows yet (house rule D92 wants data; stopgap, removal condition: a `tools.pdl` row per verb with its phrase patterns).
 - The web demo has none of this (a browser has no folder); it only recognises the phrases so both engines answer alike.
 - Nobody has used it in the real window yet; no human has tried the replies.
 
 ## 7. Toward an agent (not built; in this order)
-1. `input_max` per verb (long write text), a quoted-path form for spaces.
+1. (done) long write text and quoted paths.
 2. Multi-step: a goal row, a plan of tool calls proposed as a list and confirmed once, each step a TOOL row (the harness verdict is the loss; a held-out goal set per the meta strategy).
 3. A `patch` verb (replace a unique string in a file) so edits are small and reviewable, with the same `.hai-bak`.
 4. Permission growth by trust (book 25 section 4: `ALLOW verb once trust >= 0.80`), set by the person, shown in the WHY line.

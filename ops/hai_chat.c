@@ -75,7 +75,7 @@ int main(int argc, char **argv) {
     hai_chat_set_tool_runner(tool_runner);
     char out[8192];   /* a tool result can be long (read shows up to 32 KiB; the engine says so when it cuts) */
     if (argc >= 4 && strcmp(argv[1], "turn") == 0) {
-        char input[1024] = "";
+        char input[2040] = "";
         for (int i = 4; i < argc; i++) {
             if (i > 4) strncat(input, " ", sizeof input - strlen(input) - 1);
             strncat(input, argv[i], sizeof input - strlen(input) - 1);
