@@ -327,6 +327,23 @@ static int looks_like_question(const char *s) {
     for (int i = 0; qw[i]; i++) if (strcmp(first, qw[i]) == 0) return 1;
     return 0;
 }
+/* How many sentence tokens a taught word covers starting at token t (0 = no match). A taught word of two words ("primary color") needs both
+ * tokens in order. A token may also be the taught word plus "s" or "es" (reported through *exact = 0) ("plants" for "plant"). 2026-12-13: before this, a two-word
+ * term could never match as itself (only its last word did) and a plural was an unknown word. */
+static int taught_span(char toks[][64], int nt, int t, const char *word, int *exact) {
+    char w[64]; snprintf(w, sizeof w, "%s", word);
+    int n = 0; char *save = NULL; *exact = 1;
+    for (char *p = strtok_r(w, " ", &save); p; p = strtok_r(NULL, " ", &save)) {
+        if (t + n >= nt) return 0;
+        const char *tk = toks[t + n]; size_t pl = strlen(p);
+        if (strcmp(tk, p) != 0) {
+            if (!(strncmp(tk, p, pl) == 0 && (strcmp(tk + pl, "s") == 0 || strcmp(tk + pl, "es") == 0))) return 0;
+            *exact = 0;
+        }
+        n++;
+    }
+    return n;
+}
 static int is_stop(const char *dir, const char *w) {
     char path[1024], line[LINE]; snprintf(path, sizeof path, "%s/stopwords.pdl", dir);
     FILE *f = fopen(path, "r"); if (!f) return 0; int hit = 0;
@@ -420,10 +437,19 @@ int hai_chat_turn(const char *datadir, const char *ledger, const char *input, ch
             else snprintf(why, sizeof why, "I asked what \"%s\" means and you passed, so nothing was stored", tword);
         } else {
             int ncontent = 0; for (int t = 0; t < nt; t++) if (!is_stop(datadir, toks[t])) ncontent++;
-            int hit_idx = -1, hits = 0, marked_hit = 0;
-            for (int t = 0; t < nt; t++) for (int k = 0; k < L.ntaught; k++) if (strcmp(toks[t], L.taught[k].word) == 0) {
-                hits++; if (hit_idx < 0) hit_idx = k;
-                for (int m = 0; m < L.nmarked; m++) if (strcmp(L.marked[m], toks[t]) == 0) marked_hit = 1;
+            int hit_idx = -1, hits = 0, marked_hit = 0, best_key = 0;
+            /* Every taught word is a candidate where it matches the tokens: key = 2 x span + 1 if the match is exact (not a plural). The highest key wins
+             * ("primary color" beats "color"; "color blends" beats the exact word "color"; exact beats plural on a tie; among equals the first in the
+             * sentence, as before). hits counts only candidates as strong as the winner, so a sentence with only single exact words scores as it always did. */
+            for (int t = 0; t < nt; t++) for (int k = 0; k < L.ntaught; k++) {
+                int exact = 0, sp = taught_span(toks, nt, t, L.taught[k].word, &exact);
+                if (!sp) continue;
+                int key = 2 * sp + exact;
+                if (key > best_key) { best_key = key; hit_idx = k; hits = 0; marked_hit = 0; }
+                if (key == best_key) {
+                    hits++;
+                    for (int m = 0; m < L.nmarked; m++) if (strcmp(L.marked[m], L.taught[k].word) == 0) marked_hit = 1;
+                }
             }
             if (hit_idx >= 0 && hits >= best_hits) {      /* a taught word beats a weaker or equal built-in match */
                 snprintf(tword, sizeof tword, "%s", L.taught[hit_idx].word); snprintf(tmean, sizeof tmean, "%s", L.taught[hit_idx].meaning);
