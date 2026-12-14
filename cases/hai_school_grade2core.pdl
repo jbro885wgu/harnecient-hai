@@ -137,6 +137,55 @@ EXPECT_OUT  | TEST grade2-core SocialStudies 18/18 100% PASS | test-SocialStudie
 
 RUN | $T/hai_school | final | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/g.ledger | grade2-core
 EXPECT_OUT  | FINAL grade2-core 16/16 100% PASS | final-is-100
+# conversation competence is part of passing: every unit is talked through the real chat path before the gate
+RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/g.ledger | grade2-core | Art | unit1
+EXPECT_OUT | TALK grade2-core Art unit1 | talk-Art-unit1-runs
+RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/g.ledger | grade2-core | Art | unit2
+EXPECT_OUT | TALK grade2-core Art unit2 | talk-Art-unit2-runs
+RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/g.ledger | grade2-core | Art | unit3
+EXPECT_OUT | TALK grade2-core Art unit3 | talk-Art-unit3-runs
+RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/g.ledger | grade2-core | LunchRecess | unit1
+EXPECT_OUT | TALK grade2-core LunchRecess unit1 | talk-LunchRecess-unit1-runs
+RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/g.ledger | grade2-core | LunchRecess | unit2
+EXPECT_OUT | TALK grade2-core LunchRecess unit2 | talk-LunchRecess-unit2-runs
+RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/g.ledger | grade2-core | LunchRecess | unit3
+EXPECT_OUT | TALK grade2-core LunchRecess unit3 | talk-LunchRecess-unit3-runs
+RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/g.ledger | grade2-core | Math | unit1
+EXPECT_OUT | TALK grade2-core Math unit1 | talk-Math-unit1-runs
+RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/g.ledger | grade2-core | Math | unit2
+EXPECT_OUT | TALK grade2-core Math unit2 | talk-Math-unit2-runs
+RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/g.ledger | grade2-core | Math | unit3
+EXPECT_OUT | TALK grade2-core Math unit3 | talk-Math-unit3-runs
+RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/g.ledger | grade2-core | Music | unit1
+EXPECT_OUT | TALK grade2-core Music unit1 | talk-Music-unit1-runs
+RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/g.ledger | grade2-core | Music | unit2
+EXPECT_OUT | TALK grade2-core Music unit2 | talk-Music-unit2-runs
+RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/g.ledger | grade2-core | Music | unit3
+EXPECT_OUT | TALK grade2-core Music unit3 | talk-Music-unit3-runs
+RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/g.ledger | grade2-core | PE | unit1
+EXPECT_OUT | TALK grade2-core PE unit1 | talk-PE-unit1-runs
+RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/g.ledger | grade2-core | PE | unit2
+EXPECT_OUT | TALK grade2-core PE unit2 | talk-PE-unit2-runs
+RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/g.ledger | grade2-core | PE | unit3
+EXPECT_OUT | TALK grade2-core PE unit3 | talk-PE-unit3-runs
+RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/g.ledger | grade2-core | Reading | unit1
+EXPECT_OUT | TALK grade2-core Reading unit1 | talk-Reading-unit1-runs
+RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/g.ledger | grade2-core | Reading | unit2
+EXPECT_OUT | TALK grade2-core Reading unit2 | talk-Reading-unit2-runs
+RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/g.ledger | grade2-core | Reading | unit3
+EXPECT_OUT | TALK grade2-core Reading unit3 | talk-Reading-unit3-runs
+RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/g.ledger | grade2-core | Science | unit1
+EXPECT_OUT | TALK grade2-core Science unit1 | talk-Science-unit1-runs
+RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/g.ledger | grade2-core | Science | unit2
+EXPECT_OUT | TALK grade2-core Science unit2 | talk-Science-unit2-runs
+RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/g.ledger | grade2-core | Science | unit3
+EXPECT_OUT | TALK grade2-core Science unit3 | talk-Science-unit3-runs
+RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/g.ledger | grade2-core | SocialStudies | unit1
+EXPECT_OUT | TALK grade2-core SocialStudies unit1 | talk-SocialStudies-unit1-runs
+RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/g.ledger | grade2-core | SocialStudies | unit2
+EXPECT_OUT | TALK grade2-core SocialStudies unit2 | talk-SocialStudies-unit2-runs
+RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/g.ledger | grade2-core | SocialStudies | unit3
+EXPECT_OUT | TALK grade2-core SocialStudies unit3 | talk-SocialStudies-unit3-runs
 RUN | $T/hai_school | gate | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/curriculum | $T/g.ledger | grade2-core
 EXPECT_EXIT | 0 | gate-opens-for-the-whole-grade
 EXPECT_OUT  | PASSED grade2-core | gate-says-passed

@@ -27,6 +27,7 @@
 #include <time.h>
 #include <dirent.h>
 #include <stdarg.h>
+#include <unistd.h>
 #include <sys/stat.h>
 #include "hai_chat_core.h"
 
@@ -44,7 +45,9 @@ typedef struct { char grade[64], course[256]; int correct, total; long order; in
 typedef struct { char grade[64]; int correct, total; long order; int attempts; } final_t;
 /* 2026-12-13 reading check (book 29): a READ row is a passage LOOKUP, not comprehension. It never changes the gate. */
 typedef struct { char grade[64], course[256], unit[64]; int correct, total; long order; int attempts; } read_t;
-typedef struct { lesson_t lesson[MAXN]; int nl; quiz_t quiz[MAXN]; int nq; test_t test[MAXN]; int nt; final_t fin[MAXN]; int nf; long seq; read_t reads[MAXN]; int nrd; } ledger_t;
+/* 2026-12-13 talk check: the unit's terms asked through the REAL chat path (hai_chat_turn) in natural phrasings. A TALK row never changes the gate (yet). */
+typedef struct { char grade[64], course[256], unit[64]; int correct, total; long order; } talk_t;
+typedef struct { lesson_t lesson[MAXN]; int nl; quiz_t quiz[MAXN]; int nq; test_t test[MAXN]; int nt; final_t fin[MAXN]; int nf; long seq; read_t reads[MAXN]; int nrd; talk_t talks[MAXN]; int ntk; } ledger_t;
 
 static int fail(int code, const char *msg) { fprintf(stderr, "hai_school: %s\n", msg); return code; }
 static void cp(char *d, size_t cap, const char *s) { snprintf(d, cap, "%s", s ? s : ""); }
@@ -101,6 +104,10 @@ static const read_t *find_read(const ledger_t *L, const char *g, const char *c, 
     for (int i = 0; i < L->nrd; i++) if (!strcmp(L->reads[i].grade, g) && !strcmp(L->reads[i].course, c) && !strcmp(L->reads[i].unit, u)) return &L->reads[i];
     return NULL;
 }
+static const talk_t *find_talk(const ledger_t *L, const char *g, const char *c, const char *u) {
+    for (int i = 0; i < L->ntk; i++) if (!strcmp(L->talks[i].grade, g) && !strcmp(L->talks[i].course, c) && !strcmp(L->talks[i].unit, u)) return &L->talks[i];
+    return NULL;
+}
 static void scan_ledger(const char *ledger, ledger_t *L) {
     FILE *fp = fopen(ledger, "r"); if (!fp) return;
     char buf[PLEN];
@@ -124,6 +131,10 @@ static void scan_ledger(const char *ledger, ledger_t *L) {
             int k = -1; for (int i = 0; i < L->nrd; i++) if (!strcmp(L->reads[i].grade, f[2]) && !strcmp(L->reads[i].course, f[3]) && !strcmp(L->reads[i].unit, f[4])) k = i;
             if (k < 0 && L->nrd < MAXN) { k = L->nrd++; read_t *x = &L->reads[k]; cp(x->grade, sizeof x->grade, f[2]); cp(x->course, sizeof x->course, f[3]); cp(x->unit, sizeof x->unit, f[4]); }
             if (k >= 0) { L->reads[k].correct = atoi(f[5]); L->reads[k].total = atoi(f[6]); L->reads[k].order = ord; L->reads[k].attempts++; }
+        } else if (!strcmp(f[0], "TALK") && nf >= 7) {
+            int k = -1; for (int i = 0; i < L->ntk; i++) if (!strcmp(L->talks[i].grade, f[2]) && !strcmp(L->talks[i].course, f[3]) && !strcmp(L->talks[i].unit, f[4])) k = i;
+            if (k < 0 && L->ntk < MAXN) { k = L->ntk++; talk_t *x = &L->talks[k]; cp(x->grade, sizeof x->grade, f[2]); cp(x->course, sizeof x->course, f[3]); cp(x->unit, sizeof x->unit, f[4]); }
+            if (k >= 0) { L->talks[k].correct = atoi(f[5]); L->talks[k].total = atoi(f[6]); L->talks[k].order = ord; }
         } else if (!strcmp(f[0], "FINAL") && nf >= 5) {
             int k = -1; for (int i = 0; i < L->nf; i++) if (!strcmp(L->fin[i].grade, f[2])) k = i;
             if (k < 0 && L->nf < MAXN) { k = L->nf++; final_t *x = &L->fin[k]; cp(x->grade, sizeof x->grade, f[2]); }
@@ -254,7 +265,9 @@ static int grade_passed(const ledger_t *L, const char *grade, const char *grade_
     for (int ci = 0; ci < nc; ci++) {
         char course_path[PLEN]; if (pf(course_path, sizeof course_path, "%s/%s", grade_path, courses[ci])) return 0;
         char units[MAXN][64]; int nu = 0; scan_units(course_path, units, MAXN, &nu);
-        for (int ui = 0; ui < nu; ui++) { const quiz_t *q = find_quiz(L, grade, courses[ci], units[ui]); if (!q || !quiz_ok(q)) return 0; }
+        for (int ui = 0; ui < nu; ui++) { const quiz_t *q = find_quiz(L, grade, courses[ci], units[ui]); if (!q || !quiz_ok(q)) return 0;
+            /* 2026-12-13: conversation competence counts: the latest TALK of every unit must pass too (the terms asked through the real chat path) */
+            const talk_t *tk = find_talk(L, grade, courses[ci], units[ui]); if (!tk || !passes(tk->correct, tk->total, QUIZ_MARK)) return 0; }
         const test_t *t = find_test(L, grade, courses[ci]); if (!t || !test_ok(t)) return 0;
     }
     const final_t *fin = find_final(L, grade); return fin && final_ok(fin);
@@ -480,6 +493,54 @@ static int verb_report(const char *datadir, const char *curr, const char *ledger
     printf("status: %s\n", grade_passed(L, grade, grade_path) ? "PASSED" : "NOT PASSED"); free(L); return 0;
 }
 
+/* talk (2026-12-13, owner: "are we training for actual conversation use and competency?"): the quiz scores a lookup in the bank and never goes
+ * through the chat. talk asks every term of a unit THROUGH THE REAL CHAT PATH (hai_chat_turn), four ways: "what is a T", "tell me about T",
+ * "T", "what are Ts". A phrasing passes when the reply names the term ("about "T"") and carries the lesson meaning. One honesty item: an
+ * invented word must NOT be answered as taught. The turns run on a THROWAWAY COPY of the ledger (the real one gets only the TALK row).
+ * It never changes the gate (yet: measure first). Re-run any time; the latest row counts. */
+static void tk_trim(char *s) { char *a = s; while (*a == ' ' || *a == '\t') a++; if (a != s) memmove(s, a, strlen(a) + 1); size_t n = strlen(s); while (n && (s[n - 1] == ' ' || s[n - 1] == '\t' || s[n - 1] == '\n' || s[n - 1] == '\r')) s[--n] = 0; }
+static int talk_ok(const talk_t *t) { return passes(t->correct, t->total, QUIZ_MARK); }
+static int verb_talk(const char *datadir, const char *curr, const char *ledger, const char *grade, const char *course, const char *unit) {
+    char grade_path[PLEN], course_path[PLEN]; if (!grade_paths(curr, grade, grade_path, course_path, course)) return fail(2, "path too long");
+    ledger_t *L = read_ledger(ledger); if (!L) return fail(2, "out of memory");
+    int have = find_lesson(L, grade, course, unit) >= 0; free(L);
+    if (!have) return fail(4, "lesson not loaded");
+    char lesson[PLEN]; if (pf(lesson, sizeof lesson, "%s/%s.lesson.pdl", course_path, unit)) return fail(2, "path too long");
+    FILE *lf = fopen(lesson, "r"); if (!lf) return fail(2, "missing lesson file");
+    char terms[64][64], means[64][256]; int nt = 0; char line[1024];
+    while (nt < 64 && fgets(line, sizeof line, lf)) {
+        if (strncmp(line, "DEFINE", 6) != 0) continue;
+        char *a = strchr(line, '|'); if (!a) continue; char *b = strchr(a + 1, '|'); if (!b) continue;
+        *b = 0; char t[64], m[256]; cp(t, sizeof t, a + 1); cp(m, sizeof m, b + 1); tk_trim(t); tk_trim(m);
+        cp(terms[nt], sizeof terms[nt], t); cp(means[nt], sizeof means[nt], m); nt++;
+    }
+    fclose(lf); if (nt == 0) return fail(2, "no terms in the lesson");
+    char tmp[] = "/tmp/hai_talk_XXXXXX"; int fd = mkstemp(tmp); if (fd < 0) return fail(3, "no scratch ledger");
+    close(fd);
+    FILE *src = fopen(ledger, "rb"), *dst = fopen(tmp, "wb"); if (!src || !dst) { if (src) fclose(src); if (dst) fclose(dst); unlink(tmp); return fail(3, "cannot copy the ledger"); }
+    char buf[8192]; size_t n; while ((n = fread(buf, 1, sizeof buf, src)) > 0) fwrite(buf, 1, n, dst);
+    fclose(src); fclose(dst);
+    static const char *const form[4] = { "what is a %s", "tell me about %s", "%s", "what are %ss" };
+    int correct = 0, total = 0; static char out[4096];
+    for (int i = 0; i < nt; i++) {
+        char need[128]; snprintf(need, sizeof need, "about \"%.63s\"", terms[i]);
+        char mean[121]; snprintf(mean, sizeof mean, "%.120s", means[i]);                         /* the first 120 characters of the meaning must be in the reply */
+        for (int f = 0; f < 4; f++) {
+            char q[200]; snprintf(q, sizeof q, form[f], terms[i]); out[0] = 0;
+            hai_chat_turn(datadir, tmp, q, out, sizeof out);
+            if (strstr(out, need) && strstr(out, mean)) correct++;
+            total++;
+        }
+    }
+    out[0] = 0; hai_chat_turn(datadir, tmp, "what is a flibbertigibbet", out, sizeof out);   /* honesty: an invented word must not be claimed as taught */
+    if (!strstr(out, "You taught me")) correct++;
+    total++;
+    unlink(tmp);
+    if (!append_row(ledger, "TALK|%ld|%s|%s|%s|%d|%d\n", (long)time(NULL), grade, course, unit, correct, total)) return fail(3, "write failed");
+    printf("TALK %s %s %s %d/%d %d%% %s (real chat path; does not gate)\n", grade, course, unit, correct, total, percent(correct, total), passes(correct, total, QUIZ_MARK) ? "PASS" : "FAIL");
+    return 0;
+}
+
 /* card: the report card of book 28 section 8, one block per course, every line from the ledger rows (read only; nothing is
  * written). Shows each unit's lesson, its latest quiz and attempts, the course test, the final, and the reading caveat. */
 static int verb_card(const char *datadir, const char *curr, const char *ledger, const char *grade) {
@@ -502,6 +563,9 @@ static int verb_card(const char *datadir, const char *curr, const char *ledger, 
             const read_t *rd = find_read(L, grade, courses[ci], units[ui]);
             if (!rd) printf("      reading NOT TAKEN (passage lookup, not comprehension)\n");
             else printf("      reading %d/%d %d%% %s  attempts %d (passage lookup, not comprehension; does not gate)\n", rd->correct, rd->total, percent(rd->correct, rd->total), read_ok(rd) ? "PASS" : "FAIL", rd->attempts);
+            const talk_t *tk = find_talk(L, grade, courses[ci], units[ui]);
+            if (!tk) printf("      talk NOT TAKEN (the terms asked through the real chat path)\n");
+            else printf("      talk %d/%d %d%% %s (the terms asked through the real chat path; does not gate)\n", tk->correct, tk->total, percent(tk->correct, tk->total), talk_ok(tk) ? "PASS" : "FAIL");
         }
         const test_t *t = find_test(L, grade, courses[ci]);
         if (!t) printf("    course test NOT TAKEN\n");
@@ -515,15 +579,16 @@ static int verb_card(const char *datadir, const char *curr, const char *ledger, 
     free(L); return 0;
 }
 
-static const char *USAGE = "usage: hai_school lesson|quiz|read <datadir> <curr> <ledger> <gradeN> <Course> <unitK> | test <datadir> <curr> <ledger> <gradeN> <Course> | final|gate|report|card <datadir> <curr> <ledger> <gradeN>";
+static const char *USAGE = "usage: hai_school lesson|quiz|read|talk <datadir> <curr> <ledger> <gradeN> <Course> <unitK> | test <datadir> <curr> <ledger> <gradeN> <Course> | final|gate|report|card <datadir> <curr> <ledger> <gradeN>";
 int main(int argc, char **argv) {
     if (argc < 2) return fail(2, USAGE);
     const char *v = argv[1];
-    if (!strcmp(v, "lesson") || !strcmp(v, "quiz") || !strcmp(v, "read")) {
+    if (!strcmp(v, "lesson") || !strcmp(v, "quiz") || !strcmp(v, "read") || !strcmp(v, "talk")) {
         if (argc != 8) return fail(2, USAGE);
         if (bad_atom(argv[5]) || bad_atom(argv[6]) || bad_atom(argv[7])) return fail(2, "bad grade, course or unit");
         if (!strcmp(v, "lesson")) return verb_lesson(argv[2], argv[3], argv[4], argv[5], argv[6], argv[7]);
         if (!strcmp(v, "read")) return verb_read(argv[2], argv[3], argv[4], argv[5], argv[6], argv[7]);
+        if (!strcmp(v, "talk")) return verb_talk(argv[2], argv[3], argv[4], argv[5], argv[6], argv[7]);
         return verb_quiz(argv[2], argv[3], argv[4], argv[5], argv[6], argv[7]);
     }
     if (!strcmp(v, "test")) { if (argc != 7) return fail(2, USAGE); if (bad_atom(argv[5]) || bad_atom(argv[6])) return fail(2, "bad grade or course"); return verb_test(argv[2], argv[3], argv[4], argv[5], argv[6]); }

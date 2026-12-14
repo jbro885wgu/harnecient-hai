@@ -15,7 +15,7 @@
 #            unknown word starts the teach loop). The option whose text equals that meaning is hai's answer letter. No meaning = no answer = wrong.
 #   scoring: correct when hai's letter equals KEY. Percent is integer: correct*100 / total.
 #   pass marks: unit quiz 70, course test 75, final 75 (pass when correct*100 >= mark*total). Latest attempt of each counts.
-#   gate: PASS row only when every unit quiz (latest), every course test (latest) and the final (latest) pass.
+#   gate: PASS row only when every unit quiz (latest), every unit TALK (latest, 2026-12-13), every course test (latest) and the final (latest) pass.
 #   verbs: hai_school lesson|quiz <datadir> <curr> <ledger> <gradeN> <Course> <unitK>
 #          hai_school test <datadir> <curr> <ledger> <gradeN> <Course>
 #          hai_school final <datadir> <curr> <ledger> <gradeN>

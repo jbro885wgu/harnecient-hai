@@ -30,6 +30,11 @@ EXPECT_OUT | attempt 2, set B | final-attempt-2-says-set-B
 EXPECT_OUT | FINAL grade1 2/2 100% PASS | final-attempt-2-passes-on-set-B
 RUN | $T/hai_school | final | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/retake | $T/fr.ledger | grade1 
 EXPECT_EXIT | 8 | passed-final-refuses-a-third-attempt
+# conversation competence is part of passing: with every quiz, test and final passed but NO talk yet, the gate stays closed (exit 6)
+RUN | $T/hai_school | gate | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/retake | $T/fr.ledger | grade1
+EXPECT_EXIT | 6 | control-gate-stays-closed-without-a-talk-row
+RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/retake | $T/fr.ledger | grade1 | Desktop | unit1
+EXPECT_OUT | TALK grade1 Desktop unit1 9/9 100% PASS | talk-passes
 RUN | $T/hai_school | gate | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/retake | $T/fr.ledger | grade1 
 EXPECT_OUT | PASSED grade1 | gate-passes-after-the-final-retake
 EXPECT_HAS | $T/fr.ledger | FINAL | ledger-has-final-rows

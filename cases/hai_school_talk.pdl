@@ -1,0 +1,27 @@
+# hai_school_talk (2026-12-13): the talk check asks a unit's terms through the REAL chat path, four phrasings each, plus one honesty item.
+# Hand values on the retake fixture (terms house and bar): 2 terms x 4 phrasings + 1 honesty item = 9 items; all pass: "TALK grade1 Desktop unit1 9/9 100% PASS".
+# Controls: before the lesson is loaded the verb refuses (exit 4); the real ledger gets NO chat turn rows (the turns run on a throwaway copy); a lesson whose
+# MEANINGS differ from what was taught fails ("1/9 11% FAIL": only the honesty item passes); the card shows the talk line.
+# Not covered here: the engine matcher for two-word terms and plurals is measured on the real grades (48 units, 1199 of 1200) in book 28.
+# DEBT: absolute paths, like the other hai school cases.
+
+RESULTS | ../results/hai_school_talk.txt
+ENV | LC_ALL | C
+
+CASE    | school-talk
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -I/home/no/Desktop/github/work/#.hai/harnecient-hai/ops | -o | $T/hai_school | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_school.c | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat_core.c
+EXPECT_EXIT | 0 | builds-from-source-with-no-warnings
+RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/retake | $T/tk.ledger | grade1 | Desktop | unit1
+EXPECT_EXIT | 4 | control-talk-before-the-lesson-is-refused
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/retake | $T/tk.ledger | grade1 | Desktop | unit1
+EXPECT_EXIT | 0 | lesson-loads
+RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/retake | $T/tk.ledger | grade1 | Desktop | unit1
+EXPECT_OUT | TALK grade1 Desktop unit1 9/9 100% PASS | talk-passes-on-the-taught-lesson
+EXPECT_EXIT | 0 | talk-exit-zero
+EXPECT_LACKS | $T/tk.ledger | TURN | real-ledger-has-no-chat-turn-rows
+EXPECT_HAS | $T/tk.ledger | TALK | ledger-has-the-talk-row
+RUN | $T/hai_school | talk | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/talkmismatch | $T/tk.ledger | grade1 | Desktop | unit1
+EXPECT_OUT | TALK grade1 Desktop unit1 1/9 11% FAIL | control-wrong-meanings-fail
+RUN | $T/hai_school | card | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/retake | $T/tk.ledger | grade1
+EXPECT_OUT | talk 1/9 11% FAIL | card-shows-the-latest-talk-row

@@ -1,0 +1,3 @@
+# fixture: SAME terms as the retake fixture, DIFFERENT meanings (the talk check must fail against them)
+DEFINE | house | a small animal that lives in a barn
+DEFINE | bar | a tall plant with a purple flower
