@@ -1,7 +1,7 @@
 # hai_school_allfour (2026-12-13): grades 1 to 4 core loaded into ONE ledger: 576 words, past the old 512 cap (HAI_TAUGHT_MAX is now 1024).
 # Hand values: 96 lessons load; 576 DEFINE rows; a quiz and a talk check from EACH grade pass from the shared bank (quiz 6/6 100%, talk 34/34 100%).
-# Measured (not hidden): across all 96 units the talk check is 3262 of 3264 on the first run (the two misses were "what are rules" = correct, and the
-# built-in command word "menu", whose lesson term was replaced; see book 28 section 14).
+# Measured (not hidden): across all 96 units the talk check is 3263 of 3264 (the miss is "what are rules" = correct). An earlier run had a second miss, the
+# built-in command word "menu", whose lesson term was replaced; see book 28 section 14.
 # DEBT: absolute paths, like the other hai school cases.
 
 RESULTS | ../results/hai_school_allfour.txt

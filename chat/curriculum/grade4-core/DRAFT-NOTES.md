@@ -6,7 +6,7 @@ Grade 4 of the school pilot: 8 courses x 3 units x 6 terms (144 terms). Grades 1
 - **Lessons:** drafted by the free worker `cline` (one job per course, $0.00, about 1 to 2 minutes each, one at a time). The task text lists every earlier-grade term of the course as "do not use" and gives grade 4 topics.
 - **Items, readings, finals:** made by `ops/hai_school_items` (a fixed rule) and judged by independent scripts: 608 items, 48 reading files, 0 failures.
 - **Cases:** `hai_school_grade4core` 86/86, `hai_school_allfour` 106/106 (four grades in one 576-word ledger, a quiz and a talk check from each grade).
-- **Talk check, all 96 units in one bank:** the final lesson set measured 96/96 units pass; the run before the last two term fixes was 3262 of 3264 (see limits).
+- **Talk check, all 96 units in one bank (measured after the last fix): 96/96 units pass, 3263 of 3264 items.** The run before the final two term replacements was 3262 of 3264 (see limits).
 
 ## Hand fixes (all of them)
 - 15 terms repeated across the bank and were replaced; four of my first replacements collided again with words the worker had already used in the same course or earlier (so I checked a candidate list against the bank before the last picks); the worker's generic Music terms (lines, spaces, note) and Math zero were replaced because a plural of an earlier taught word would clash; PE beep was a sound, not a term.
