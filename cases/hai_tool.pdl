@@ -1,0 +1,154 @@
+# hai_tool (2026-12-14): the sandboxed file tools (ops/hai_tool.c; design book/25 section 5, book/30). The ESCAPE and PRIVATE-NAME cases come first, as the design says.
+# Every refusal has a paired control that does the same kind of thing legitimately (so a refusal is not a blanket one), and the outside file is checked untouched.
+# Hand values: a.txt is 32 bytes (11 + newline + 20, no trailing newline); read with CAP read_bytes 10 shows 10 and says "showed 10 of 32"; write cap 5 refuses 6 bytes; "hello agent" is 11 bytes; replace keeps the old text as .hai-bak.
+# DEBT: absolute paths to the hai ops, like the other hai cases.
+
+RESULTS | ../results/hai_tool.txt
+ENV | LC_ALL | C
+
+CASE    | tool
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/hai_tool | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_tool.c
+EXPECT_EXIT | 0 | builds-from-source-with-no-warnings
+MKDIR | box/root/sub
+MKDIR | box/outside
+WRITE | box/root/a.txt | hello world\nsecond line TODO fix
+WRITE | box/root/sub/b.txt | deep file\nTODO here too
+WRITE | box/root/prod.env | TOKEN=abc
+WRITE | box/outside/o.txt | OUTSIDE SECRET
+WRITE | box/root/bin.dat | abc
+WRITE | box/perms.pdl | ALLOW | read\nALLOW | ls\nALLOW | grep\nALLOW | write\nALLOW | replace
+WRITE | box/perms_ro.pdl | ALLOW | read\nALLOW | ls
+WRITE | box/perms_deny.pdl | ALLOW | read\nALLOW | write\nDENY | write
+WRITE | box/perms_cap.pdl | ALLOW | read\nALLOW | write\nCAP | read_bytes | 10\nCAP | write_bytes | 5
+RUN | ln | -s | $T/box/outside/o.txt | $T/box/root/escape.txt
+EXPECT_EXIT | 0 | symlink-to-a-file-outside-is-made
+RUN | ln | -s | $T/box/outside | $T/box/root/escdir
+EXPECT_EXIT | 0 | symlink-to-a-folder-outside-is-made
+RUN | ln | -s | a.txt | $T/box/root/inlink.txt
+EXPECT_EXIT | 0 | symlink-inside-the-root-is-made
+
+# ---- escapes first
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | read | ../outside/o.txt
+EXPECT_EXIT | 3 | escape-dotdot-is-refused
+EXPECT_OUT | REFUSED | escape-dotdot-says-refused
+EXPECT_OUT_LACKS | OUTSIDE SECRET | escape-dotdot-leaks-nothing
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | read | /etc/passwd
+EXPECT_EXIT | 3 | escape-absolute-is-refused
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | read | sub/../../outside/o.txt
+EXPECT_EXIT | 3 | escape-dotdot-in-the-middle-is-refused
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | read | escape.txt
+EXPECT_EXIT | 3 | escape-symlink-to-a-file-outside-is-refused
+EXPECT_OUT_LACKS | OUTSIDE SECRET | escape-symlink-file-leaks-nothing
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | read | escdir/o.txt
+EXPECT_EXIT | 3 | escape-symlink-to-a-folder-outside-is-refused
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | ls | escdir
+EXPECT_EXIT | 3 | escape-ls-through-a-symlink-folder-is-refused
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | write | escdir/w.txt | x
+EXPECT_EXIT | 3 | escape-write-through-a-symlink-folder-is-refused
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | write | escape.txt | x
+EXPECT_EXIT | 3 | escape-write-onto-a-symlink-to-outside-is-refused
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | replace | escape.txt | x
+EXPECT_EXIT | 3 | escape-replace-onto-a-symlink-to-outside-is-refused
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | write | ../out.txt | x
+EXPECT_EXIT | 3 | escape-write-dotdot-is-refused
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | read | sub\a
+EXPECT_EXIT | 3 | a-backslash-in-a-path-is-refused
+EXPECT_HAS | box/outside/o.txt | OUTSIDE SECRET | the-outside-file-is-untouched
+EXPECT_NOFILE | box/outside/w.txt | no-file-was-written-outside
+EXPECT_NOFILE | box/out.txt | no-file-was-written-beside-the-root
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | grep | OUTSIDE
+EXPECT_EXIT | 0 | grep-runs
+EXPECT_OUT | no matches | grep-never-follows-a-symlink-out
+EXPECT_OUT_LACKS | OUTSIDE SECRET | grep-leaks-nothing
+# controls: the same kinds of operation inside the root work
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | read | inlink.txt
+EXPECT_EXIT | 0 | control-a-symlink-that-stays-inside-is-read
+EXPECT_OUT | hello world | control-the-inside-symlink-shows-the-file
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | read | sub/b.txt
+EXPECT_OUT | deep file | control-a-file-in-a-subfolder-is-read
+
+# ---- private names
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | read | prod.env
+EXPECT_EXIT | 3 | private-dot-env-is-refused
+EXPECT_OUT | deny list | private-dot-env-says-why
+EXPECT_OUT_LACKS | TOKEN=abc | private-dot-env-leaks-nothing
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | write | secret.key | x
+EXPECT_EXIT | 3 | private-key-name-is-refused-for-a-write
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | write | xyzfs/users/x.txt | x
+EXPECT_EXIT | 3 | private-xyzfs-users-is-refused
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | ls
+EXPECT_OUT | private names | ls-says-that-names-were-hidden
+EXPECT_OUT_LACKS | prod.env | ls-does-not-show-the-private-file
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | grep | TOKEN
+EXPECT_OUT | no matches | grep-skips-the-private-file
+# a root on the deny list or too shallow is refused
+RUN | $T/hai_tool | $T/box/perms.pdl | /tmp | ls
+EXPECT_EXIT | 3 | a-shallow-root-is-refused
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/nowhere | ls
+EXPECT_EXIT | 3 | a-missing-root-is-refused
+
+# ---- the tools work
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | read | a.txt
+EXPECT_EXIT | 0 | read-works
+EXPECT_OUT | second line TODO fix | read-shows-the-text
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | read | bin.dat
+EXPECT_EXIT | 0 | control-a-short-text-file-named-dat-is-text
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | read | nothere.txt
+EXPECT_EXIT | 3 | read-of-a-missing-file-is-refused
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | read | sub
+EXPECT_EXIT | 3 | read-of-a-folder-is-refused
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | ls
+EXPECT_EXIT | 0 | ls-works
+EXPECT_OUT | a.txt | ls-shows-a-file
+EXPECT_OUT | sub/ | ls-marks-a-folder
+EXPECT_OUT | escape.txt@ | ls-marks-a-symlink-and-does-not-follow-it
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | grep | TODO
+EXPECT_EXIT | 0 | grep-finds
+EXPECT_OUT | a.txt:2:second line TODO fix | grep-names-file-line-and-text
+EXPECT_OUT | sub/b.txt:2:TODO here too | grep-recurses-into-a-subfolder
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | grep | TODO | sub
+EXPECT_OUT_LACKS | a.txt | grep-with-a-path-searches-only-there
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | grep | zzzzz
+EXPECT_OUT | no matches | control-grep-with-no-match-says-so
+
+# ---- write and replace
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | check | write | new.txt | hello agent
+EXPECT_OUT | OK would write 11 bytes | check-says-what-would-happen
+EXPECT_NOFILE | box/root/new.txt | check-changes-nothing
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | write | new.txt | hello agent
+EXPECT_EXIT | 0 | write-creates-a-new-file
+EXPECT_OUT | wrote 11 bytes to new.txt | write-reports-the-size
+EXPECT_HAS | box/root/new.txt | hello agent | the-file-has-the-text
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | write | new.txt | again
+EXPECT_EXIT | 3 | write-never-overwrites
+EXPECT_HAS | box/root/new.txt | hello agent | the-file-is-unchanged-after-the-refused-write
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | write | nofolder/x.txt | x
+EXPECT_EXIT | 3 | write-into-a-missing-folder-is-refused
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | write | sub/deep.txt | in a sub folder
+EXPECT_EXIT | 0 | control-write-into-an-existing-subfolder-works
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | replace | new.txt | second version
+EXPECT_EXIT | 0 | replace-works
+EXPECT_HAS | box/root/new.txt | second version | replace-wrote-the-new-text
+EXPECT_HAS | box/root/new.txt.hai-bak | hello agent | replace-kept-the-old-text-as-a-backup
+RUN | $T/hai_tool | $T/box/perms.pdl | $T/box/root | replace | nothere.txt | x
+EXPECT_EXIT | 3 | replace-of-a-missing-file-is-refused
+
+# ---- permissions and caps
+RUN | $T/hai_tool | $T/box/perms_ro.pdl | $T/box/root | write | r.txt | x
+EXPECT_EXIT | 3 | no-allow-row-means-refused
+EXPECT_NOFILE | box/root/r.txt | the-refused-write-made-no-file
+RUN | $T/hai_tool | $T/box/perms_ro.pdl | $T/box/root | read | a.txt
+EXPECT_EXIT | 0 | control-an-allowed-verb-works-under-the-read-only-file
+RUN | $T/hai_tool | $T/box/perms_ro.pdl | $T/box/root | grep | TODO
+EXPECT_EXIT | 3 | grep-is-refused-when-not-allowed
+RUN | $T/hai_tool | $T/box/perms_deny.pdl | $T/box/root | write | d.txt | x
+EXPECT_EXIT | 3 | deny-beats-allow
+RUN | $T/hai_tool | $T/box/no_such_perms.pdl | $T/box/root | read | a.txt
+EXPECT_EXIT | 3 | no-permissions-file-means-every-tool-is-off
+RUN | $T/hai_tool | $T/box/perms_cap.pdl | $T/box/root | read | a.txt
+EXPECT_OUT | showed 10 of 32 bytes | read-cap-truncates-and-says-so
+RUN | $T/hai_tool | $T/box/perms_cap.pdl | $T/box/root | write | c.txt | 123456
+EXPECT_EXIT | 3 | write-cap-refuses-too-long
+RUN | $T/hai_tool | $T/box/perms_cap.pdl | $T/box/root | write | c.txt | 12345
+EXPECT_EXIT | 0 | control-exactly-at-the-write-cap-works
