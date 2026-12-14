@@ -451,7 +451,16 @@ int hai_chat_turn(const char *datadir, const char *ledger, const char *input, ch
                     for (int m = 0; m < L.nmarked; m++) if (strcmp(L.marked[m], L.taught[k].word) == 0) marked_hit = 1;
                 }
             }
-            if (hit_idx >= 0 && hits >= best_hits) {      /* a taught word beats a weaker or equal built-in match */
+            /* 2026-12-13: compare with the built-in match counted on CONTENT words only: "what is a menu" matched the help concept on "what" and "menu" (2) and beat the taught word (1)
+             * although "what" is filler. When the person types a command's own name (help, nav, hi ...) the built-in wins a tie, so teaching "help" never hides the help command. */
+            int bcontent = 0, cmd_named = 0;
+            if (best >= 0) for (int t = 0; t < nt; t++) {
+                int on = 0; for (int w = 0; w < cs[best].nw; w++) if (strcmp(toks[t], cs[best].words[w]) == 0) on = 1;
+                for (int a = 0; a < L.nalias; a++) if (strcmp(L.alias[a].concept, cs[best].id) == 0 && strcmp(toks[t], L.alias[a].word) == 0) on = 1;
+                if (on && !is_stop(datadir, toks[t])) bcontent++;
+                if (strcmp(toks[t], cs[best].id) == 0) cmd_named = 1;
+            }
+            if (hit_idx >= 0 && (cmd_named ? hits > best_hits : hits >= bcontent)) {      /* a taught word beats a weaker or equal built-in match */
                 snprintf(tword, sizeof tword, "%s", L.taught[hit_idx].word); snprintf(tmean, sizeof tmean, "%s", L.taught[hit_idx].meaning);
                 snprintf(ov_concept, sizeof ov_concept, "taught:%s", tword); concept = ov_concept;
                 snprintf(reply_id, sizeof reply_id, "r_taught"); snprintf(to, sizeof to, "%s", L.state);

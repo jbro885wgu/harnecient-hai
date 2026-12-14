@@ -1,0 +1,3 @@
+# fixture: two taught words that are also built-in command words
+DEFINE | menu | a list of foods you can pick at a meal
+DEFINE | help | to do a part of a job for someone

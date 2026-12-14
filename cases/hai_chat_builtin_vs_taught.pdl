@@ -1,0 +1,29 @@
+# hai_chat_builtin_vs_taught (2026-12-13): a taught word beats a built-in command KEYWORD, but not a command typed by its own name.
+# Found by the talk check: "what is a menu" answered with the command help because the help concept lists "menu" and also matched the filler word "what" (2 hits vs 1).
+# Fix: the built-in match is counted on content words only; when the person types the command's own name (help, nav, hi ...) it keeps its full strength.
+# Hand values (fixture teaches menu and help): "what is a menu" -> taught menu; "menu" -> taught menu; "help" -> the command help (control: a command still works even
+# though help was taught); "what can you do" -> the command help (control: a real command sentence, nothing taught in it).
+# DEBT: absolute paths, like the other hai school cases.
+
+RESULTS | ../results/hai_chat_builtin_vs_taught.txt
+ENV | LC_ALL | C
+
+CASE    | builtin-vs-taught
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -I/home/no/Desktop/github/work/#.hai/harnecient-hai/ops | -o | $T/hai_school | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_school.c | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat_core.c
+EXPECT_EXIT | 0 | school-builds
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -I/home/no/Desktop/github/work/#.hai/harnecient-hai/ops | -o | $T/hai_chat | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat.c | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat_core.c
+EXPECT_EXIT | 0 | chat-builds
+RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/builtin | $T/b.ledger | grade1 | Desktop | unit1
+EXPECT_EXIT | 0 | lesson-loads
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/b.ledger | what is a menu
+EXPECT_OUT | You taught me about "menu": a list of foods | question-about-menu-gets-the-taught-meaning
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/b.ledger | menu
+EXPECT_OUT | You taught me about "menu": a list of foods | the-bare-word-menu-gets-the-taught-meaning
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/b.ledger | what are menus
+EXPECT_OUT | You taught me about "menu": a list of foods | plural-menus-gets-the-taught-meaning
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/b.ledger | help
+EXPECT_OUT | I know: hi, help, account | control-the-command-help-still-works-after-help-was-taught
+EXPECT_OUT_LACKS | You taught me | control-help-is-not-answered-as-a-taught-word
+RUN | $T/hai_chat | turn | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | $T/b.ledger | what can you do
+EXPECT_OUT | I know: hi, help, account | control-a-command-sentence-still-gets-the-command-help
