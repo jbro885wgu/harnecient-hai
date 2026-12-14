@@ -10,9 +10,9 @@ ENV | LC_ALL | C
 
 CASE    | school-cap
 SCRATCH |
-RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -I/home/no/Desktop/github/work/#.hai/harnecient-hai/ops | -o | $T/hai_school | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_school.c | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat_core.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -DHAI_TAUGHT_MAX=512 | -I/home/no/Desktop/github/work/#.hai/harnecient-hai/ops | -o | $T/hai_school | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_school.c | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat_core.c
 EXPECT_EXIT | 0 | school-builds-from-source
-RUN | gcc | -std=gnu11 | -O2 | -I/home/no/Desktop/github/work/#.hai/harnecient-hai/ops | -o | $T/hai_chat | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat.c | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat_core.c
+RUN | gcc | -std=gnu11 | -O2 | -DHAI_TAUGHT_MAX=512 | -I/home/no/Desktop/github/work/#.hai/harnecient-hai/ops | -o | $T/hai_chat | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat.c | /home/no/Desktop/github/work/#.hai/harnecient-hai/ops/hai_chat_core.c
 EXPECT_EXIT | 0 | chat-builds-from-source
 
 RUN | $T/hai_school | lesson | /home/no/Desktop/github/work/#.hai/harnecient-hai/chat/data | /home/no/Desktop/github/work/#.hai/harnecient-hai/cases/fixtures/school/curr | $T/cap.ledger | grade1 | Desktop | unit1

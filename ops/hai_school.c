@@ -33,7 +33,7 @@
 
 #define MAXN 256
 #define PLEN 4096
-#define BANKLEN 262144   /* the bank listing read for scoring: 512 words x up to ~230 bytes fits; a full buffer is refused, never read short */
+#define BANKLEN 524288   /* the bank listing read for scoring: 1024 words x up to ~230 bytes fits; a full buffer is refused, never read short */
 
 typedef struct { char word[128], meaning[512]; } define_t;
 typedef struct { char id[128], word[128], opt[4][512]; } item_t;

@@ -6,8 +6,10 @@
  * Weight of a concept or reply = (reward+1)/(reward+punish+2)  (Laplace; 0.5 with no grades). */
 #ifndef HAI_CHAT_CORE_H
 #define HAI_CHAT_CORE_H
-/* The most words the chat bank keeps (taught meanings). A DEFINE past this is NOT kept, so a teaching op must refuse first. Raised 64 -> 512 on 2026-12-11 (a grade-1 core ledger teaches 144 terms). */
-#define HAI_TAUGHT_MAX 512
+/* The most words the chat bank keeps (taught meanings). A DEFINE past this is NOT kept, so a teaching op must refuse first. Raised 64 -> 512 on 2026-12-11 (a grade-1 core ledger teaches 144 terms), 512 -> 1024 on 2026-12-13 (grades 1 to 4 teach 576; the cap case builds with -DHAI_TAUGHT_MAX=512 so it keeps proving the refusal at a small size). */
+#ifndef HAI_TAUGHT_MAX
+#define HAI_TAUGHT_MAX 1024
+#endif
 #include <stddef.h>
 
 /* Returns 0 to keep going, 1 when the chat is done (bye), 2 bad setup, 3 ledger write failed. */
